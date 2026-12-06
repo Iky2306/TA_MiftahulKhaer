@@ -144,6 +144,12 @@
                             $total_jam_kerja = 0;
                             $terlambat = 0;
                         }
+
+                        // Guru: status dari absen per mapel
+                        $mapelHari = $rekapMapel[$r->nik][date('Y-m-d', strtotime($tgl_presensi))] ?? null;
+                        if ($mapelHari) {
+                            $status = in_array($mapelHari['status'], ['h', 'i', 's', 'c']) ? $mapelHari['status'] : '';
+                        }
                         //Denda
                         //Jika Terlambat < 5 Menit Maka Denda 0
                         // Jika Terlambat 5 - 9 Menit Denda 5000
@@ -151,7 +157,9 @@
                         //Jika Terlambat nya 15 - 59 Menit Dedna 15000
                         //Jika Terlambatnya Lebih dari sama dengan 1 Jam Maka di Potong Upah Perjam
                         $cekhari = gethari(date('D',strtotime($tgl_presensi)));
-                        $hasJadwal = checkAdaJadwal($r->nik, $r->kode_dept ?? '', $r->kode_cabang ?? '', $tgl_presensi, $cekhari, $konfig_by_date ?? [], $konfig_harian ?? [], $konfig_dept ?? []);
+                        $hasJadwal = $mapelHari
+                            ? $mapelHari['status'] === 'a'
+                            : checkAdaJadwal($r->nik, $r->kode_dept ?? '', $r->kode_cabang ?? '', $tgl_presensi, $cekhari, $konfig_by_date ?? [], $konfig_harian ?? [], $konfig_dept ?? []);
                         $color = "white";
 
                         if($status == "h"){
@@ -185,7 +193,16 @@
 
                 ?>
                     <td style="background-color: {{ $color }}">
-                        @if ($status == 'h')
+                        @if ($status == 'h' && $mapelHari && $mapelHari['hadir'])
+                            <span style="font-weight: bold">
+                                {{ $mapelHari['hadir'] }}/{{ $mapelHari['jadwal'] }} mapel
+                            </span>
+                            <br>
+                            <span style="color: orange">
+                                {{ $mapelHari['jam_pertama'] ? substr($mapelHari['jam_pertama'], 0, 5) : '-' }}
+                            </span>
+                            <br>
+                        @elseif ($status == 'h')
                             <span style="font-weight: bold">
                                 {{ $nama_jam_kerja }}
                             </span>

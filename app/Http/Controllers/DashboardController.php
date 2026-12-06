@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
+use App\Services\AbsensiMapelService;
 use App\Services\RankingService;
 
 class DashboardController extends Controller
@@ -26,7 +27,6 @@ class DashboardController extends Controller
         $kode_cabang = Auth::guard('karyawan')->user()->kode_cabang;
 
         $kode_dept = Auth::guard('karyawan')->user()->kode_dept;
-        $presensihariini = DB::table('presensi')->where('nik', $nik)->where('tgl_presensi', $hariini)->first();
 
         $rekappresensi = DB::table('presensi')
             ->selectRaw('
@@ -42,6 +42,34 @@ class DashboardController extends Controller
             ->whereRaw('MONTH(tgl_presensi)="' . $bulanini . '"')
             ->whereRaw('YEAR(tgl_presensi)="' . $tahunini . '"')
             ->first();
+
+        // Hadir: 1 per tanggal bila ada presensi harian 'h' atau min. 1 absen mapel (sama dengan payroll & laporan)
+        $absensiMapel = app(AbsensiMapelService::class);
+        $awalBulan = date('Y-m-01');
+        $rekappresensi->jmlhadir = $absensiMapel->jumlahHadir($awalBulan, date('Y-m-t', strtotime($awalBulan)), [$nik])->get($nik, 0);
+
+        // Ringkasan absen mapel hari ini (kartu di dashboard)
+        $jadwalHariIni = $absensiMapel->jadwalGuru($nik, $hariini);
+        $mapelHariIni = (object) [
+            'total'     => $jadwalHariIni->count(),
+            'sudah'     => 0,
+            'pertama'   => null, // presensi mapel pertama hari ini (jam & foto)
+            'berikut'   => null, // mapel yang sedang berlangsung / berikutnya
+            'berlangsung' => false,
+        ];
+        foreach ($jadwalHariIni as $j) {
+            $info = $absensiMapel->statusJadwal($j, $hariini);
+            if ($info['status'] === AbsensiMapelService::SUDAH_ABSEN) {
+                $mapelHariIni->sudah++;
+                $p = $info['presensi'];
+                if (!$mapelHariIni->pertama || ($p->jam_absen && $p->jam_absen < $mapelHariIni->pertama->jam_absen)) {
+                    $mapelHariIni->pertama = $p;
+                }
+            } elseif (!$mapelHariIni->berikut && in_array($info['status'], [AbsensiMapelService::BISA_ABSEN, AbsensiMapelService::BELUM_WAKTUNYA])) {
+                $mapelHariIni->berikut = $j;
+                $mapelHariIni->berlangsung = $info['status'] === AbsensiMapelService::BISA_ABSEN;
+            }
+        }
 
 
         $namabulan = ["", "Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
@@ -67,92 +95,12 @@ class DashboardController extends Controller
         $isPeriodActive = $rankingData['isPeriodActive'] ?? true;
         $periodMessage = $rankingData['periodMessage'] ?? '';
 
-        // Tipe Jabatan untuk menu dinamis
-        $kode_dept_auth = Auth::guard('karyawan')->user()->kode_dept;
-        $tipe_jabatan = 'guru';
-        if ($kode_dept_auth === 'PPT') {
-            $tipe_jabatan = 'petugas_piket';
-        } elseif ($kode_dept_auth === '2') {
-            $tipe_jabatan = 'wali_kelas';
-        }
-
-        // Ringkasan piket untuk dashboard (hanya jika petugas piket)
-        $ringkasanPiket = null;
-        $topPiket = collect();
-        $piketUserRank = null;
-        if ($tipe_jabatan === 'petugas_piket') {
-            $namaHari = $this->getNamaHari(date('D', strtotime($hariini)));
-
-            // Ambil semua guru/karyawan di cabang yang sama (exclude petugas piket)
-            $semuaGuru = DB::table('karyawan')
-                ->where('kode_cabang', $kode_cabang)
-                ->where('nik', '!=', $nik)
-                ->where('kode_dept', '!=', 'PPT')
-                ->where('jabatan', '!=', 'Petugas Piket')
-                ->get();
-
-            $presensiHariIni = DB::table('presensi')
-                ->where('tgl_presensi', $hariini)
-                ->whereIn('nik', $semuaGuru->pluck('nik'))
-                ->get()
-                ->keyBy('nik');
-
-            $izinHariIni = DB::table('pengajuan_izin')
-                ->whereDate('tgl_izin_dari', '<=', $hariini)
-                ->whereDate('tgl_izin_sampai', '>=', $hariini)
-                ->where('status_approved', 1)
-                ->whereIn('nik', $semuaGuru->pluck('nik'))
-                ->get()
-                ->keyBy('nik');
-
-            $countTotal = 0;
-            $countHadir = 0;
-            $countBelum = 0;
-
-            foreach ($semuaGuru as $guru) {
-                // Cek hari libur
-                if (cekHariLiburPegawai($guru->nik, $hariini)) {
-                    continue;
-                }
-
-                // Cek jadwal kerja hari ini
-                $jadwal = $this->getJadwalHariIni($guru->nik, $guru->kode_dept, $guru->kode_cabang, $namaHari);
-                if (!$jadwal) {
-                    continue; // Tidak ada jadwal hari ini → skip
-                }
-
-                $countTotal++;
-
-                // Cek status kehadiran
-                $presensi = $presensiHariIni->get($guru->nik);
-                $izin = $izinHariIni->get($guru->nik);
-
-                if ($presensi) {
-                    $countHadir++;
-                } elseif ($izin) {
-                    // Izin/Sakit/Cuti tidak terhitung "belum hadir"
-                } else {
-                    $countBelum++;
-                }
-            }
-
-            $ringkasanPiket = (object) [
-                'total' => $countTotal,
-                'hadir' => $countHadir,
-                'belum' => $countBelum,
-            ];
-
-            // Fetch Piket Leaderboard
-            $piketRankingData = $this->rankingService->getPiketLeaderboardWithUserRank($nik, 10);
-            $topPiket = $piketRankingData['topPiket'];
-            $piketUserRank = $piketRankingData['userRank'];
-        }
 
         // Check if current user is Wali Kelas
         $kelasWali = DB::table('master_kelas')->where('wali_kelas_nik', $nik)->get();
         $isWaliKelas = $kelasWali->isNotEmpty();
 
-        return view('dashboard.dashboard', compact('presensihariini', 'namabulan', 'bulanini', 'tahunini', 'rekappresensi', 'cabang', 'departemen', 'tema', 'pengumuman', 'topTeachers', 'userRank', 'tipe_jabatan', 'ringkasanPiket', 'topPiket', 'piketUserRank', 'isPeriodActive', 'periodMessage', 'isWaliKelas', 'kelasWali'));
+        return view('dashboard.dashboard', compact('mapelHariIni', 'namabulan', 'bulanini', 'tahunini', 'rekappresensi', 'cabang', 'departemen', 'tema', 'pengumuman', 'topTeachers', 'userRank', 'isPeriodActive', 'periodMessage', 'isWaliKelas', 'kelasWali'));
     }
 
     public function dashboardadmin()
@@ -174,55 +122,15 @@ class DashboardController extends Controller
             ->where('tgl_presensi', $hariini)
             ->first();
 
+        // Hadir hari ini: min. 1 absen mapel (atau presensi harian 'h' data lama)
+        $rekappresensi->jmlhadir = app(AbsensiMapelService::class)->jumlahHadir($hariini, $hariini)->count();
+
         // Fetch Top Ranking Teachers & Period Status
         $rankingData = $this->rankingService->getLeaderboardWithUserRank('ADMIN', 10);
         $topTeachers = $rankingData['topTeachers'];
         $isPeriodActive = $rankingData['isPeriodActive'] ?? true;
         $periodMessage = $rankingData['periodMessage'] ?? '';
 
-        // Fetch Top Ranking Piket
-        $topPiket = $this->rankingService->getTopPiket(10);
-
-        return view('dashboard.dashboardadmin', compact('rekappresensi', 'topTeachers', 'topPiket', 'isPeriodActive', 'periodMessage'));
-    }
-
-    /**
-     * Helper: Ambil nama hari dalam Bahasa Indonesia
-     */
-    private function getNamaHari($dayCode)
-    {
-        $map = [
-            'Mon' => 'Senin', 'Tue' => 'Selasa', 'Wed' => 'Rabu',
-            'Thu' => 'Kamis', 'Fri' => 'Jumat', 'Sat' => 'Sabtu', 'Sun' => 'Minggu',
-        ];
-        return $map[$dayCode] ?? $dayCode;
-    }
-
-    /**
-     * Cek apakah guru punya jadwal kerja pada hari tertentu.
-     */
-    private function getJadwalHariIni($nik, $kode_dept, $kode_cabang, $namaHari)
-    {
-        // 1. Cek jadwal personal
-        $hasPersonal = DB::table('konfigurasi_jamkerja')
-            ->where('nik', $nik)
-            ->exists();
-
-        if ($hasPersonal) {
-            return DB::table('konfigurasi_jamkerja')
-                ->join('jam_kerja', 'konfigurasi_jamkerja.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
-                ->where('nik', $nik)
-                ->where('hari', $namaHari)
-                ->first();
-        }
-
-        // 2. Fallback: jadwal departemen/cabang
-        return DB::table('konfigurasi_jk_dept_detail')
-            ->join('konfigurasi_jk_dept', 'konfigurasi_jk_dept_detail.kode_jk_dept', '=', 'konfigurasi_jk_dept.kode_jk_dept')
-            ->join('jam_kerja', 'konfigurasi_jk_dept_detail.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
-            ->where('konfigurasi_jk_dept.kode_dept', $kode_dept)
-            ->where('konfigurasi_jk_dept.kode_cabang', $kode_cabang)
-            ->where('konfigurasi_jk_dept_detail.hari', $namaHari)
-            ->first();
+        return view('dashboard.dashboardadmin', compact('rekappresensi', 'topTeachers', 'isPeriodActive', 'periodMessage'));
     }
 }

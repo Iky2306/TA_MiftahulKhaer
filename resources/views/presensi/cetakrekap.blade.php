@@ -197,13 +197,22 @@
 
                                 $datapresensi = explode("|", $r->$tgl);
                                 $status = $r->$tgl ? $datapresensi[2] : '';
+
+                                // Guru: status dari absen per mapel
+                                $mapelHari = $rekapMapel[$r->nik][date('Y-m-d', strtotime($tgl_presensi))] ?? null;
+                                if ($mapelHari) {
+                                    $status = in_array($mapelHari['status'], ['h', 'i', 's', 'c']) ? $mapelHari['status'] : '';
+                                }
+
                                 if($status == 'h') $jml_hadir++;
                                 if($status == 'i') $jml_izin++;
                                 if($status == 's') $jml_sakit++;
                                 if($status == 'c') $jml_cuti++;
 
                                 $cekhari = gethari(date('D', strtotime($tgl_presensi)));
-                                $hasJadwal = checkAdaJadwal($r->nik, $r->kode_dept ?? '', $r->kode_cabang ?? '', $tgl_presensi, $cekhari, $konfig_by_date ?? [], $konfig_harian ?? [], $konfig_dept ?? []);
+                                $hasJadwal = $mapelHari
+                                    ? $mapelHari['status'] === 'a'
+                                    : checkAdaJadwal($r->nik, $r->kode_dept ?? '', $r->kode_cabang ?? '', $tgl_presensi, $cekhari, $konfig_by_date ?? [], $konfig_harian ?? [], $konfig_dept ?? []);
 
                                 $cell_content = '';
                                 if(!empty($status)) {

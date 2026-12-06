@@ -61,6 +61,15 @@ public function simpanSetingGajiGuru(Request $request)
 }
 
 // Method convertToNumber
+/**
+ * Jumlah hari hadir untuk payroll: 1 per tanggal bila ada presensi harian 'h'
+ * atau minimal 1 absen mapel (H/K). Sama dengan hitungan laporan rekap absensi.
+ */
+private function jumlahHadir($nik, $dari, $sampai): int
+{
+    return app(\App\Services\AbsensiMapelService::class)->jumlahHadir($dari, $sampai, [$nik])->get($nik, 0);
+}
+
 private function convertToNumber($value)
 {
     if (empty($value) || is_null($value)) {
@@ -103,15 +112,9 @@ public function dataGuru(Request $request)
         $dari = "$tahunSekarang-" . str_pad($bulanSekarang, 2, '0', STR_PAD_LEFT) . "-01";
         $sampai = date("Y-m-t", strtotime($dari));
         
-        $presensiData = DB::table('presensi')
-            ->leftJoin('jam_kerja', 'presensi.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
-            ->leftJoin('pengajuan_izin', 'presensi.kode_izin', '=', 'pengajuan_izin.kode_izin')
-            ->where('presensi.nik', $g->karyawan_nik)
-            ->whereBetween('tgl_presensi', [$dari, $sampai])
-            ->select('presensi.tgl_presensi', 'presensi.status')
-            ->get();
+        // Hadir: presensi harian 'h' atau min. 1 absen mapel (H/K) per tanggal
         
-        $g->kehadiran = $presensiData->where('status', 'h')->pluck('tgl_presensi')->unique()->count();
+        $g->kehadiran = $this->jumlahHadir($g->karyawan_nik, $dari, $sampai);
         return $g;
     });
 
@@ -231,16 +234,10 @@ public function rekapGajiGuru(Request $request)
         $sampai = date("Y-m-t", strtotime($dari));
         
         // Query PERSIS SAMA dengan PresensiController->cetakrekap()
-        $presensiData = DB::table('presensi')
-            ->leftJoin('jam_kerja', 'presensi.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
-            ->leftJoin('pengajuan_izin', 'presensi.kode_izin', '=', 'pengajuan_izin.kode_izin')
-            ->where('presensi.nik', $guru->karyawan_nik)
-            ->whereBetween('tgl_presensi', [$dari, $sampai])
-            ->select('presensi.tgl_presensi', 'presensi.status')
-            ->get();
+        // Hadir: presensi harian 'h' atau min. 1 absen mapel (H/K) per tanggal
         
         // Hitung hanya yang status 'h' (seperti di view rekap yang dihitung sebagai kehadiran)
-        $hadir = $presensiData->where('status', 'h')->pluck('tgl_presensi')->unique()->count();
+        $hadir = $this->jumlahHadir($guru->karyawan_nik, $dari, $sampai);
         
         // Perhitungan gaji
         $jml_gaji_pokok = $guru->tjm * $guru->gaji_pokok;
@@ -313,15 +310,9 @@ public function cetakRekapGajiGuru(Request $request)
         $dari = "$tahun-" . str_pad($bulan, 2, '0', STR_PAD_LEFT) . "-01";
         $sampai = date("Y-m-t", strtotime($dari));
         
-        $presensiData = DB::table('presensi')
-            ->leftJoin('jam_kerja', 'presensi.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
-            ->leftJoin('pengajuan_izin', 'presensi.kode_izin', '=', 'pengajuan_izin.kode_izin')
-            ->where('presensi.nik', $guru->karyawan_nik)
-            ->whereBetween('tgl_presensi', [$dari, $sampai])
-            ->select('presensi.tgl_presensi', 'presensi.status')
-            ->get();
+        // Hadir: presensi harian 'h' atau min. 1 absen mapel (H/K) per tanggal
         
-        $hadir = $presensiData->where('status', 'h')->pluck('tgl_presensi')->unique()->count();
+        $hadir = $this->jumlahHadir($guru->karyawan_nik, $dari, $sampai);
         
         $jml_gaji_pokok = $guru->tjm * $guru->gaji_pokok;
         $jml_transport = $hadir * $guru->transport;
@@ -389,11 +380,14 @@ public function cetakSlip(Request $request)
         FROM guru g
         JOIN karyawan k ON g.karyawan_nik = k.nik
         LEFT JOIN (
-            SELECT nik, COUNT(DISTINCT tgl_presensi) as jumlah_hadir
-            FROM presensi
-            WHERE MONTH(tgl_presensi) = ?
-            AND YEAR(tgl_presensi) = ?
-            AND status = 'h'
+            SELECT nik, COUNT(DISTINCT tgl) as jumlah_hadir
+            FROM (
+                SELECT nik, tgl_presensi AS tgl FROM presensi
+                WHERE MONTH(tgl_presensi) = ? AND YEAR(tgl_presensi) = ? AND status = 'h'
+                UNION
+                SELECT nik, tanggal AS tgl FROM presensi_mapel
+                WHERE MONTH(tanggal) = ? AND YEAR(tanggal) = ? AND status IN ('H', 'K')
+            ) hadir
             GROUP BY nik
         ) p ON k.nik = p.nik
         LEFT JOIN setting_gaji_guru sg ON sg.golongan = g.golongan
@@ -402,7 +396,7 @@ public function cetakSlip(Request $request)
             " . (Auth::guard('user')->user()?->hasRole('staff') ? " AND g.lokasi_sekolah = (SELECT nama_cabang FROM cabang WHERE kode_cabang = '" . Auth::guard('user')->user()->kode_cabang . "')" : "") . "
             " . ($request->golongan ? " AND g.golongan = '" . $request->golongan . "'" : "") . "
         ORDER BY k.nama_lengkap ASC
-    ", [$bulan, $tahun]);
+    ", [$bulan, $tahun, $bulan, $tahun]);
 
     return view('payroll.guru.cetak_slip_all', [
         'rekap' => $rekap,
@@ -450,15 +444,9 @@ public function downloadPdf(Request $request)
         $dari = "$tahun-" . str_pad($bulan, 2, '0', STR_PAD_LEFT) . "-01";
         $sampai = date("Y-m-t", strtotime($dari));
         
-        $presensiData = DB::table('presensi')
-            ->leftJoin('jam_kerja', 'presensi.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
-            ->leftJoin('pengajuan_izin', 'presensi.kode_izin', '=', 'pengajuan_izin.kode_izin')
-            ->where('presensi.nik', $guru->karyawan_nik)
-            ->whereBetween('tgl_presensi', [$dari, $sampai])
-            ->select('presensi.tgl_presensi', 'presensi.status')
-            ->get();
+        // Hadir: presensi harian 'h' atau min. 1 absen mapel (H/K) per tanggal
         
-        $hadir = $presensiData->where('status', 'h')->pluck('tgl_presensi')->unique()->count();
+        $hadir = $this->jumlahHadir($guru->karyawan_nik, $dari, $sampai);
         
         $jml_gaji_pokok = $guru->tjm * $guru->gaji_pokok;
         $jml_transport = $hadir * $guru->transport;
@@ -524,15 +512,9 @@ public function downloadExcel(Request $request)
         $dari = "$tahun-" . str_pad($bulan, 2, '0', STR_PAD_LEFT) . "-01";
         $sampai = date("Y-m-t", strtotime($dari));
         
-        $presensiData = DB::table('presensi')
-            ->leftJoin('jam_kerja', 'presensi.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
-            ->leftJoin('pengajuan_izin', 'presensi.kode_izin', '=', 'pengajuan_izin.kode_izin')
-            ->where('presensi.nik', $guru->karyawan_nik)
-            ->whereBetween('tgl_presensi', [$dari, $sampai])
-            ->select('presensi.tgl_presensi', 'presensi.status')
-            ->get();
+        // Hadir: presensi harian 'h' atau min. 1 absen mapel (H/K) per tanggal
         
-        $hadir = $presensiData->where('status', 'h')->pluck('tgl_presensi')->unique()->count();
+        $hadir = $this->jumlahHadir($guru->karyawan_nik, $dari, $sampai);
         
         $jml_gaji_pokok = $guru->tjm * $guru->gaji_pokok;
         $jml_transport = $hadir * $guru->transport;
@@ -835,13 +817,7 @@ public function rekapPengabdian(Request $request)
         $sampai = date("Y-m-t", strtotime($dari));
 
         // ✅ Ambil data presensi (status hadir = 'h')
-        $kehadiran = DB::table('presensi')
-            ->where('nik', $p->nik)
-            ->whereBetween('tgl_presensi', [$dari, $sampai])
-            ->where('status', 'h')
-            ->pluck('tgl_presensi')
-            ->unique()
-            ->count();
+        $kehadiran = $this->jumlahHadir($p->nik, $dari, $sampai);
 
         // Update kehadiran_wkt dengan data real
         $p->kehadiran_wkt = $kehadiran;
@@ -942,13 +918,7 @@ public function cetakPengabdian(Request $request)
         $dari = "$tahun-" . str_pad($bulan, 2, '0', STR_PAD_LEFT) . "-01";
         $sampai = date("Y-m-t", strtotime($dari));
 
-        $kehadiran = DB::table('presensi')
-            ->where('nik', $p->nik)
-            ->whereBetween('tgl_presensi', [$dari, $sampai])
-            ->where('status', 'h')
-            ->pluck('tgl_presensi')
-            ->unique()
-            ->count();
+        $kehadiran = $this->jumlahHadir($p->nik, $dari, $sampai);
 
         $p->kehadiran_wkt = $kehadiran;
         $p->jml_honorarium = ($p->honorarium_wkt ?? 0) * ($p->honorarium_stn ?? 0);
@@ -1020,13 +990,7 @@ public function pdfPengabdian(Request $request)
         $dari = "$tahun-" . str_pad($bulan, 2, '0', STR_PAD_LEFT) . "-01";
         $sampai = date("Y-m-t", strtotime($dari));
 
-        $kehadiran = DB::table('presensi')
-            ->where('nik', $p->nik)
-            ->whereBetween('tgl_presensi', [$dari, $sampai])
-            ->where('status', 'h')
-            ->pluck('tgl_presensi')
-            ->unique()
-            ->count();
+        $kehadiran = $this->jumlahHadir($p->nik, $dari, $sampai);
 
         $p->kehadiran_wkt = $kehadiran;
         $p->jml_honorarium = ($p->honorarium_wkt ?? 0) * ($p->honorarium_stn ?? 0);
@@ -1116,18 +1080,21 @@ public function slipgajiPengabdian(Request $request)
         FROM pengabdian p
         JOIN karyawan k ON p.nik = k.nik
         LEFT JOIN (
-            SELECT nik, COUNT(DISTINCT tgl_presensi) as jumlah_hadir
-            FROM presensi
-            WHERE MONTH(tgl_presensi) = ?
-            AND YEAR(tgl_presensi) = ?
-            AND status = 'h'
+            SELECT nik, COUNT(DISTINCT tgl) as jumlah_hadir
+            FROM (
+                SELECT nik, tgl_presensi AS tgl FROM presensi
+                WHERE MONTH(tgl_presensi) = ? AND YEAR(tgl_presensi) = ? AND status = 'h'
+                UNION
+                SELECT nik, tanggal AS tgl FROM presensi_mapel
+                WHERE MONTH(tanggal) = ? AND YEAR(tanggal) = ? AND status IN ('H', 'K')
+            ) hadir
             GROUP BY nik
         ) pr ON k.nik = pr.nik
         WHERE 1=1
             " . ($request->lokasi ? " AND p.lokasi = '" . $request->lokasi . "'" : "") . "
             " . (Auth::guard('user')->user()?->hasRole('staff') ? " AND p.lokasi = (SELECT nama_cabang FROM cabang WHERE kode_cabang = '" . Auth::guard('user')->user()->kode_cabang . "')" : "") . "
         ORDER BY k.nama_lengkap ASC
-    ", [$bulan, $tahun]);
+    ", [$bulan, $tahun, $bulan, $tahun]);
 
     return view('payroll.pengabdian.slipgaji_pengabdian', [
         'rekap' => $rekap,
@@ -1174,13 +1141,7 @@ public function excelPengabdian(Request $request)
         $sampai = date("Y-m-t", strtotime($dari));
 
         // Ambil data presensi (status hadir = 'h')
-        $kehadiran = DB::table('presensi')
-            ->where('nik', $p->nik)
-            ->whereBetween('tgl_presensi', [$dari, $sampai])
-            ->where('status', 'h')
-            ->pluck('tgl_presensi')
-            ->unique()
-            ->count();
+        $kehadiran = $this->jumlahHadir($p->nik, $dari, $sampai);
 
         // Update kehadiran_wkt dengan data real
         $p->kehadiran_wkt = $kehadiran;

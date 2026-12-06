@@ -79,7 +79,7 @@
 
         <table class="info-table">
             <tr><td width="100">Nama Pegawai</td><td width="10">:</td><td><strong>{{ $karyawan->nama_lengkap }}</strong></td></tr>
-            <tr><td>Mapel / Bid. Studi</td><td>:</td><td>{{ $karyawan->jabatan }}</td></tr>
+            <tr><td>Mapel / Bid. Studi</td><td>:</td><td>{{ $mapelDiajar ?: '-' }}</td></tr>
             <tr><td>Jabatan</td><td>:</td><td>{{ $karyawan->nama_dept }}</td></tr>
             <tr><td>No. HP</td><td>:</td><td>{{ $karyawan->no_hp }}</td></tr>
             <tr><td>Periode</td><td>:</td><td>{{ date('d-m-Y', strtotime($dari_tanggal)) }} s/d {{ date('d-m-Y', strtotime($sampai_tanggal)) }}</td></tr>

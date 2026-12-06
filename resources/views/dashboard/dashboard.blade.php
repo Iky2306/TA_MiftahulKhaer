@@ -505,7 +505,6 @@
                 <h3 id="user-name">{{ Auth::guard('karyawan')->user()->nama_lengkap }}</h3>
                 <p class="user-subinfo">
                     <span class="user-meta">({{ $departemen->nama_dept }})</span>
-                    <span>{{ Auth::guard('karyawan')->user()->jabatan }}</span>
                     <span class="user-subinfo">({{ $cabang->nama_cabang }})</span>
                 </p>
             </div>
@@ -516,19 +515,6 @@
         <div class="card">
             <div class="card-body text-center">
                 <div class="list-menu">
-                    @if(($tipe_jabatan ?? 'guru') === 'petugas_piket')
-                        {{-- Menu Petugas Piket: Monitoring --}}
-                        <div class="item-menu text-center">
-                            <div class="menu-icon">
-                                <a href="/piket/monitoring" class="primary" style="font-size: 40px;">
-                                    <ion-icon name="eye-outline"></ion-icon>
-                                </a>
-                            </div>
-                            <div class="menu-name">
-                                <span class="text-center">Monitoring</span>
-                            </div>
-                        </div>
-                    @else
                         {{-- Menu Guru: Teaching + Journal --}}
                         <div class="item-menu text-center">
                             <div class="menu-icon">
@@ -563,7 +549,6 @@
                             </div>
                         </div>
                         @endif
-                    @endif
 
 
                     {{-- Payslip — selalu tampil --}}
@@ -598,58 +583,53 @@
 
     <div class="section mt-2" id="presence-section">
         <div class="todaypresence">
+            {{-- Guru: absensi per mapel --}}
             <div class="row">
                 <div class="col-6">
-                    <div class="card gradasigreen">
+                    <a href="/jadwalsaya" class="card gradasigreen" style="display: block;">
                         <div class="card-body">
                             <div class="presencecontent">
                                 <div class="iconpresence">
-                                    @if ($presensihariini != null)
-                                        @if ($presensihariini->foto_in != null)
-                                            @php
-                                                $path = Storage::url('uploads/absensi/' . $presensihariini->foto_in);
-                                            @endphp
-                                            <img src="{{ url($path) }}" alt="" class="imaged w48">
-                                        @else
-                                            <ion-icon name="camera"></ion-icon>
-                                        @endif
+                                    @if ($mapelHariIni->pertama && $mapelHariIni->pertama->foto)
+                                        <img src="{{ url(Storage::url('uploads/absensi/' . $mapelHariIni->pertama->foto)) }}" alt="" class="imaged w48">
                                     @else
-                                        <ion-icon name="camera"></ion-icon>
+                                        <ion-icon name="checkmark-done"></ion-icon>
                                     @endif
                                 </div>
                                 <div class="presencedetail">
-                                    <h4 class="presencetitle">Absen Masuk</h4>
-                                    <span style="font-size: 11px;">{{ $presensihariini != null ? $presensihariini->jam_in : 'Belum Absen' }}</span>
+                                    <h4 class="presencetitle">Absen Mapel</h4>
+                                    <span style="font-size: 11px;">
+                                        @if ($mapelHariIni->total)
+                                            {{ $mapelHariIni->sudah }}/{{ $mapelHariIni->total }} mapel{{ $mapelHariIni->pertama && $mapelHariIni->pertama->jam_absen ? ' · ' . substr($mapelHariIni->pertama->jam_absen, 0, 5) : '' }}
+                                        @else
+                                            Tidak ada jadwal
+                                        @endif
+                                    </span>
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </a>
                 </div>
                 <div class="col-6">
-                    <div class="card gradasired">
+                    <a href="/jadwalsaya" class="card gradasired" style="display: block;">
                         <div class="card-body">
                             <div class="presencecontent">
                                 <div class="iconpresence">
-                                    @if ($presensihariini != null && $presensihariini->jam_out != null)
-                                        @if ($presensihariini->foto_out != null)
-                                            @php
-                                                $path = Storage::url('uploads/absensi/' . $presensihariini->foto_out);
-                                            @endphp
-                                            <img src="{{ url($path) }}" alt="" class="imaged w48">
-                                        @else
-                                            <ion-icon name="camera"></ion-icon>
-                                        @endif
-                                    @else
-                                        <ion-icon name="camera"></ion-icon>
-                                    @endif
+                                    <ion-icon name="{{ $mapelHariIni->berlangsung ? 'scan' : 'time' }}"></ion-icon>
                                 </div>
-                                <div class="presencedetail">
-                                    <h4 class="presencetitle">Absen Pulang</h4>
-                                    <span style="font-size: 11px;">{{ $presensihariini != null && $presensihariini->jam_out != null ? $presensihariini->jam_out : 'Belum Absen' }}</span>
+                                <div class="presencedetail" style="min-width: 0;">
+                                    <h4 class="presencetitle" style="white-space: nowrap;">{{ $mapelHariIni->berlangsung ? 'Berlangsung' : 'Berikutnya' }}</h4>
+                                    <span style="font-size: 11px; display: block; line-height: 1.3; margin-top: -4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                                        @if ($mapelHariIni->berikut)
+                                            {{ substr($mapelHariIni->berikut->jam_mulai, 0, 5) }} {{ $mapelHariIni->berikut->mapel->nama_mapel ?? '' }}
+                                        @else
+                                            {{ $mapelHariIni->total ? 'Selesai hari ini' : '-' }}
+                                        @endif
+                                    </span>
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </a>
                 </div>
             </div>
         </div>
@@ -712,7 +692,6 @@
                 </div>
             </div>
         </div>
-        @if(($tipe_jabatan ?? 'guru') !== 'petugas_piket')
         <div class="divider mt-4" style="display: flex; align-items: center; text-align: center; padding: 0 16px;">
             <div style="flex: 1; height: 1px; background: linear-gradient(to right, transparent, #cbd5e1);"></div>
             <span style="padding: 0 15px; color: #64748b; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; white-space: nowrap;">
@@ -800,61 +779,7 @@
                 </div>
             </div>
         </div>
-        @endif
 
-        @if(($tipe_jabatan ?? 'guru') === 'petugas_piket')
-        {{-- Widget Ringkasan Piket (Gantikan Leaderboard) --}}
-        <div class="divider mt-4" style="display: flex; align-items: center; text-align: center; padding: 0 16px;">
-            <div style="flex: 1; height: 1px; background: linear-gradient(to right, transparent, #cbd5e1);"></div>
-            <span style="padding: 0 15px; color: #64748b; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; white-space: nowrap;">
-                Monitoring Piket Hari Ini
-            </span>
-            <div style="flex: 1; height: 1px; background: linear-gradient(to left, transparent, #cbd5e1);"></div>
-        </div>
-
-        <div class="section mt-2">
-            <a href="/piket/monitoring" style="text-decoration: none;">
-                <div class="card" style="border-radius: 15px; background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%); border: none; box-shadow: 0 4px 20px rgba(30, 58, 138, 0.25); overflow: hidden;">
-                    <div class="card-body" style="padding: 18px 15px;">
-                        <div class="d-flex align-items-center mb-3">
-                            <div style="flex-shrink: 0; width: 45px; height: 45px; background: rgba(255,255,255,0.2); backdrop-filter: blur(10px); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-right: 12px; border: 1px solid rgba(255,255,255,0.3);">
-                                <ion-icon name="eye-outline" style="font-size: 22px; color: white;"></ion-icon>
-                            </div>
-                            <div>
-                                <div style="font-size: 14px; font-weight: 700; color: white;">Monitoring Kehadiran</div>
-                                <div style="font-size: 11px; color: rgba(255,255,255,0.7);">Lihat status kehadiran guru hari ini</div>
-                            </div>
-                        </div>
-                        @if($ringkasanPiket)
-                        <div class="row text-center" style="margin: 0 -4px;">
-                            <div class="col-4" style="padding: 0 4px;">
-                                <div style="background: rgba(255,255,255,0.15); border-radius: 10px; padding: 10px 4px;">
-                                    <div style="font-size: 20px; font-weight: 800; color: white;">{{ $ringkasanPiket->total }}</div>
-                                    <div style="font-size: 9px; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 0.5px;">Total</div>
-                                </div>
-                            </div>
-                            <div class="col-4" style="padding: 0 4px;">
-                                <div style="background: rgba(34,197,94,0.3); border-radius: 10px; padding: 10px 4px;">
-                                    <div style="font-size: 20px; font-weight: 800; color: #86efac;">{{ $ringkasanPiket->hadir }}</div>
-                                    <div style="font-size: 9px; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 0.5px;">Hadir</div>
-                                </div>
-                            </div>
-                            <div class="col-4" style="padding: 0 4px;">
-                                <div style="background: rgba(239,68,68,0.3); border-radius: 10px; padding: 10px 4px;">
-                                    <div style="font-size: 20px; font-weight: 800; color: #fca5a5;">{{ $ringkasanPiket->belum }}</div>
-                                    <div style="font-size: 9px; color: rgba(255,255,255,0.7); text-transform: uppercase; letter-spacing: 0.5px;">Belum</div>
-                                </div>
-                            </div>
-                        </div>
-                        @endif
-                        <div style="text-align: center; margin-top: 12px;">
-                            <span style="font-size: 11px; color: rgba(255,255,255,0.8); font-weight: 600;">Tap untuk detail <ion-icon name="arrow-forward-outline" style="vertical-align: middle;"></ion-icon></span>
-                        </div>
-                    </div>
-                </div>
-            </a>
-        </div>
-        @endif
 
         {{-- Leaderboard Section --}}
         @if(isset($isPeriodActive) && !$isPeriodActive)
@@ -886,153 +811,6 @@
         </div>
         @else
 
-        @if($tipe_jabatan === 'petugas_piket')
-        <div class="divider mt-4" style="display: flex; align-items: center; text-align: center; padding: 0 16px;">
-            <div style="flex: 1; height: 1px; background: linear-gradient(to right, transparent, #cbd5e1);"></div>
-            <span style="padding: 0 15px; color: #64748b; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; white-space: nowrap;">
-                Papan Skor Petugas Piket
-            </span>
-            <div style="flex: 1; height: 1px; background: linear-gradient(to left, transparent, #cbd5e1);"></div>
-        </div>
-
-        <div class="section mt-1">
-            <div class="alert alert-outline-info" style="border-radius: 12px; padding: 12px; background: #fffbeb; border: 1px dashed #d97706;">
-                <div class="d-flex align-items-center justify-content-between mb-1">
-                    <div class="d-flex align-items-center">
-                        <ion-icon name="information-circle" style="font-size: 20px; color: #d97706; margin-right: 8px;"></ion-icon>
-                        <strong style="font-size: 12px; color: #92400e;">Ketentuan Penilaian Petugas Piket</strong>
-                    </div>
-                </div>
-                <div style="font-size: 10px; color: #475569; line-height: 1.5; margin-left: 28px;">
-                    • <b>Komposisi Skor:</b> Kehadiran Presensi (50%) + Monitoring WA Guru (50%).
-                </div>
-                <div id="piket-sk-detail" style="font-size: 10px; color: #475569; line-height: 1.5; margin-left: 28px; display: none; margin-top: 4px;">
-                    • <b>Absen Lengkap:</b> Wajib Absen Masuk & Pulang. Lupa absen pulang (lewat 23:59) memotong 0.5 hari kehadiran.<br>
-                    • <b>Monitoring WA:</b> Keaktifan mengirim pesan pengingat presensi ke guru-guru pada hari piket.<br>
-                    • <b>Penentu Peringkat Sama (Tie-Breaker):</b> Diurutkan dari Total Skor &rarr; % Kehadiran &rarr; Hari Hadir Fisik Terbanyak &rarr; Total WA Terkirim &rarr; Penalti Lupa Pulang Terendah.<br>
-                    • <b>Periode Perhitungan:</b> Diatur secara dinamis oleh Admin via Konfigurasi Poin.
-                </div>
-                <div style="margin-left: 28px; margin-top: 6px;">
-                    <a href="javascript:void(0)" id="piket-sk-btn" onclick="toggleSkRules('piket')" style="font-size: 10px; color: #d97706; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 3px;">
-                        Lihat Ketentuan Lengkap <ion-icon name="chevron-down-outline"></ion-icon>
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        @if($piketUserRank)
-        <div class="section mt-2">
-            <div class="card" style="border-radius: 15px; background: linear-gradient(135deg, #92400e 0%, #d97706 100%); border: none; box-shadow: 0 4px 20px rgba(146, 64, 14, 0.25); overflow: hidden;">
-                <div class="card-body" style="padding: 18px 15px;">
-                    <div class="d-flex align-items-center mb-3">
-                        <div style="flex-shrink: 0; width: 45px; height: 45px; background: rgba(255,255,255,0.2); backdrop-filter: blur(10px); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-right: 12px; border: 1px solid rgba(255,255,255,0.3);">
-                            <span style="color: white; font-weight: 900; font-size: 18px;">#{{ $piketUserRank['rank'] }}</span>
-                        </div>
-                        <div style="flex-grow: 1; min-width: 0; padding-right: 10px;">
-                            <div style="color: rgba(255,255,255,0.8); font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px;">Peringkat Saya</div>
-                            <div style="color: white; font-size: 14px; font-weight: 700; line-height: 1.2; word-break: break-word;">{{ Auth::guard('karyawan')->user()->nama_lengkap }}</div>
-                        </div>
-                        <div style="flex-shrink: 0;" class="text-end">
-                            <div style="color: white; font-size: 20px; font-weight: 900; line-height: 1;">{{ $piketUserRank['score'] }}</div>
-                            <div style="color: rgba(255,255,255,0.8); font-size: 8px; font-weight: 700; text-transform: uppercase; margin-top: 2px;">Total Skor</div>
-                        </div>
-                    </div>
-                    
-                    <div style="background: rgba(255,255,255,0.1); border-radius: 12px; padding: 12px; border: 1px solid rgba(255,255,255,0.1);">
-                        <div class="row align-items-center g-0 mb-2">
-                            <div class="col-4" style="color: rgba(255,255,255,0.9); font-size: 10px; font-weight: 600;">KEHADIRAN</div>
-                            <div class="col-6 px-2">
-                                <div class="progress" style="height: 6px; background: rgba(0,0,0,0.2); border-radius: 10px;">
-                                    <div class="progress-bar bg-success" style="width: <?= $piketUserRank['stats']['attendance_efficiency'] ?>%; border-radius: 10px;"></div>
-                                </div>
-                            </div>
-                            <div class="col-2 text-end" style="color: white; font-size: 11px; font-weight: 800;">{{ round($piketUserRank['stats']['attendance_efficiency']) }}%</div>
-                        </div>
-                        <div class="row align-items-center g-0">
-                            <div class="col-4" style="color: rgba(255,255,255,0.9); font-size: 10px; font-weight: 600;">MONITORING</div>
-                            <div class="col-6 px-2">
-                                <div class="progress" style="height: 6px; background: rgba(0,0,0,0.2); border-radius: 10px;">
-                                    <div class="progress-bar bg-warning" style="width: <?= $piketUserRank['stats']['monitoring_efficiency'] ?>%; border-radius: 10px;"></div>
-                                </div>
-                            </div>
-                            <div class="col-2 text-end" style="color: white; font-size: 11px; font-weight: 800;">{{ round($piketUserRank['stats']['monitoring_efficiency']) }}%</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        @endif
-
-        <div class="section mt-2">
-            @if($topPiket->count() >= 3)
-                @php
-                    $p1 = $topPiket->values()->get(0);
-                    $p2 = $topPiket->values()->get(1);
-                    $p3 = $topPiket->values()->get(2);
-                @endphp
-                <div class="podium-container">
-                    <!-- Rank 2 -->
-                    <div class="podium-item rank-2">
-                        <div class="podium-avatar">
-                            <img src="{{ $p2['foto'] ? Storage::url('uploads/karyawan/' . $p2['foto']) : asset('assets/img/sample/avatar/avatar1.jpg') }}">
-                            <div class="podium-rank-badge">2</div>
-                        </div>
-                        <div class="podium-name">{{ $p2['nama_lengkap'] }}</div>
-                        <div class="podium-score">{{ $p2['score'] }}</div>
-                    </div>
-                    <!-- Rank 1 -->
-                    <div class="podium-item rank-1">
-                        <ion-icon name="ribbon" class="crown-icon"></ion-icon>
-                        <div class="podium-avatar">
-                            <img src="{{ $p1['foto'] ? Storage::url('uploads/karyawan/' . $p1['foto']) : asset('assets/img/sample/avatar/avatar1.jpg') }}">
-                            <div class="podium-rank-badge">1</div>
-                        </div>
-                        <div class="podium-name" style="font-size: 13px;">{{ $p1['nama_lengkap'] }}</div>
-                        <div class="podium-score" style="font-size: 12px; background: #fffbeb; color: #d97706;">{{ $p1['score'] }}</div>
-                    </div>
-                    <!-- Rank 3 -->
-                    <div class="podium-item rank-3">
-                        <div class="podium-avatar">
-                            <img src="{{ $p3['foto'] ? Storage::url('uploads/karyawan/' . $p3['foto']) : asset('assets/img/sample/avatar/avatar1.jpg') }}">
-                            <div class="podium-rank-badge">3</div>
-                        </div>
-                        <div class="podium-name">{{ $p3['nama_lengkap'] }}</div>
-                        <div class="podium-score">{{ $p3['score'] }}</div>
-                    </div>
-                </div>
-            @endif
-
-            <div class="card" style="border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); overflow: hidden;">
-                <div class="card-body p-0">
-                    <div class="leaderboard-container" style="max-height: 400px; overflow-y: auto;">
-                        @foreach($topPiket as $rank => $t)
-                            @php 
-                                $index = $loop->iteration;
-                                if ($topPiket->count() >= 3 && $index <= 3) continue;
-                                $isCurrentUser = $t['nik'] == Auth::guard('karyawan')->user()->nik;
-                            @endphp
-                            <div class="d-flex align-items-center py-2 px-3 {{ !$loop->last ? 'border-bottom' : '' }}" 
-                                 style="{{ $isCurrentUser ? 'background: #fffbeb;' : '' }}">
-                                <div style="width: 25px; font-weight: 800; color: #64748b; font-size: 13px;">#{{ $index }}</div>
-                                <img src="{{ $t['foto'] ? Storage::url('uploads/karyawan/' . $t['foto']) : asset('assets/img/sample/avatar/avatar1.jpg') }}" 
-                                     class="imaged w32 rounded-circle mx-2">
-                                <div class="flex-grow-1">
-                                    <div style="font-size: 12px; font-weight: 700; color: #1e293b;">{{ $t['nama_lengkap'] }}</div>
-                                    <div class="d-flex gap-2 mt-1">
-                                        <div class="mini-progress"><div class="progress-bar bg-success" style="width: <?= $t['stats']['attendance_efficiency'] ?>%"></div></div>
-                                        <div class="mini-progress"><div class="progress-bar bg-warning" style="width: <?= $t['stats']['monitoring_efficiency'] ?>%"></div></div>
-                                    </div>
-                                </div>
-                                <div class="text-end">
-                                    <div style="font-size: 12px; font-weight: 800; color: #92400e;">{{ $t['score'] }}</div>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-        </div>
-        @else
         <div class="divider mt-4" style="display: flex; align-items: center; text-align: center; padding: 0 16px;">
             <div style="flex: 1; height: 1px; background: linear-gradient(to right, transparent, #cbd5e1);"></div>
             <span style="padding: 0 15px; color: #64748b; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; white-space: nowrap;">
@@ -1053,8 +831,8 @@
                     • <b>Komposisi Skor:</b> Kehadiran Presensi (50%) + E-Jurnal Mengajar (50%).
                 </div>
                 <div id="guru-sk-detail" style="font-size: 10px; color: #475569; line-height: 1.5; margin-left: 28px; display: none; margin-top: 4px;">
-                    • <b>Absen Lengkap:</b> Wajib Absen Masuk & Pulang. Lupa absen pulang (lewat 23:59) memotong 0.5 hari kehadiran.<br>
-                    • <b>Penentu Peringkat Sama (Tie-Breaker):</b> Diurutkan dari Total Skor &rarr; % Kehadiran &rarr; Hari Hadir Fisik Terbanyak &rarr; Keaktifan Jurnal &rarr; Total Jam Mengajar Terbanyak &rarr; Penalti Lupa Pulang Terendah.<br>
+                    • <b>Kehadiran:</b> Absen per mapel sesuai jadwal mengajar. Satu hari dihitung hadir bila minimal 1 mapel diabsen (termasuk koreksi/konfirmasi yang disetujui).<br>
+                    • <b>Penentu Peringkat Sama (Tie-Breaker):</b> Diurutkan dari Total Skor &rarr; % Kehadiran &rarr; Hari Hadir Fisik Terbanyak &rarr; Keaktifan Jurnal &rarr; Total Jam Mengajar Terbanyak &rarr; Total Menit Mengajar (Jurnal) Terbanyak.<br>
                     • <b>Izin, Sakit & Cuti:</b> Yang disetujui resmi oleh Admin/Waka tidak dikenakan denda penalti.<br>
                     • <b>Periode Perhitungan:</b> Diatur secara dinamis oleh Admin via Konfigurasi Poin.
                 </div>
@@ -1176,7 +954,6 @@
                 </div>
             </div>
         </div>
-        @endif
         @endif
         
         

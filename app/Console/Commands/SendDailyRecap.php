@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use App\Services\AbsensiMapelService;
 
 class SendDailyRecap extends Command
 {
@@ -27,44 +28,6 @@ class SendDailyRecap extends Command
         return $map[$dayCode] ?? $dayCode;
     }
 
-    /**
-     * Cek apakah guru punya jam kerja di tanggal tertentu.
-     * Menggunakan logika 3 level yang sama dengan PresensiController::getJamKerja().
-     */
-    private function getJamKerja(string $nik, string $tanggal, string $kode_dept, string $kode_cabang): ?object
-    {
-        $namaHari = $this->getNamaHari(date('D', strtotime($tanggal)));
-
-        // Level 1: Jam kerja khusus tanggal tertentu (per orang)
-        $jamkerja = DB::table('konfigurasi_jamkerja_by_date')
-            ->join('jam_kerja', 'konfigurasi_jamkerja_by_date.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
-            ->where('nik', $nik)
-            ->where('tanggal', $tanggal)
-            ->first();
-
-        // Level 2: Jam kerja harian perorangan
-        if ($jamkerja == null) {
-            $jamkerja = DB::table('konfigurasi_jamkerja')
-                ->join('jam_kerja', 'konfigurasi_jamkerja.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
-                ->where('nik', $nik)
-                ->where('hari', $namaHari)
-                ->first();
-        }
-
-        // Level 3: Jam kerja default departemen/cabang
-        if ($jamkerja == null) {
-            $jamkerja = DB::table('konfigurasi_jk_dept_detail')
-                ->join('konfigurasi_jk_dept', 'konfigurasi_jk_dept_detail.kode_jk_dept', '=', 'konfigurasi_jk_dept.kode_jk_dept')
-                ->join('jam_kerja', 'konfigurasi_jk_dept_detail.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
-                ->where('kode_dept', $kode_dept)
-                ->where('kode_cabang', $kode_cabang)
-                ->where('hari', $namaHari)
-                ->first();
-        }
-
-        return $jamkerja;
-    }
-
     public function handle()
     {
         $today = date('Y-m-d');
@@ -80,112 +43,60 @@ class SendDailyRecap extends Command
             return 0;
         }
 
-        // B. Ambil SEMUA guru beserta kode_dept dan kode_cabang
-        $semuaGuru = DB::table('karyawan')
-            ->select('nik', 'nama_lengkap', 'kode_dept', 'kode_cabang')
-            ->get();
+        // B. Rekap absen mapel hari ini (hanya guru yang punya jadwal mengajar hari ini)
+        $rekap = app(AbsensiMapelService::class)->rekapHarian($today)
+            ->filter(fn ($r) => $r->status_hari !== AbsensiMapelService::HARI_LIBUR)
+            ->values();
 
-        // C. Filter: hanya guru yang punya jam kerja hari ini
-        $guruHariIni = $semuaGuru->filter(function ($guru) use ($today) {
-            $jamkerja = $this->getJamKerja(
-                $guru->nik,
-                $today,
-                $guru->kode_dept,
-                $guru->kode_cabang
-            );
-            return $jamkerja !== null;
-        });
-
-        $totalGuru = $guruHariIni->count();
+        $totalGuru = $rekap->count();
 
         if ($totalGuru == 0) {
-            $this->info('Tidak ada guru yang memiliki jam kerja hari ini: Pengiriman rekap dibatalkan.');
+            $this->info('Tidak ada guru yang memiliki jadwal mengajar hari ini: Pengiriman rekap dibatalkan.');
             return 0;
         }
 
-        $nikHariIni = $guruHariIni->pluck('nik')->toArray();
+        // 1. Jumlah hadir (minimal 1 mapel diabsen)
+        $guruHadir = $rekap->where('status_hari', AbsensiMapelService::HARI_HADIR);
+        $hadir = $guruHadir->count();
 
-        // 1. Jumlah hadir (status = 'h') dari guru yang punya jam kerja hari ini
-        $hadir = DB::table('presensi')
-            ->where('tgl_presensi', $today)
-            ->where('status', 'h')
-            ->whereIn('nik', $nikHariIni)
-            ->count();
-
-        // D. Batalkan jika tidak ada satu pun yang hadir (libur mendadak)
+        // C. Batalkan jika tidak ada satu pun yang hadir (libur mendadak)
         if ($hadir == 0) {
-            $this->info('Tidak ada guru yang absen masuk hari ini: Pengiriman rekap harian dibatalkan (Tidak ada KBM).');
+            $this->info('Tidak ada guru yang absen mapel hari ini: Pengiriman rekap harian dibatalkan (Tidak ada KBM).');
             return 0;
         }
 
-        // 2. Jumlah terlambat (jam_in > jam_masuk)
-        $terlambat = DB::table('presensi')
-            ->join('jam_kerja', 'presensi.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
-            ->where('tgl_presensi', $today)
-            ->where('presensi.status', 'h')
-            ->whereIn('presensi.nik', $nikHariIni)
-            ->whereRaw('presensi.jam_in > jam_kerja.jam_masuk')
-            ->count();
+        $totalMapel = $rekap->sum('jumlah_jadwal');
+        $mapelDiabsen = $rekap->sum('jumlah_hadir');
 
-        // 3. Jumlah Sakit
-        $sakit = DB::table('presensi')
-            ->where('tgl_presensi', $today)
-            ->where('status', 's')
-            ->whereIn('nik', $nikHariIni)
-            ->count();
+        // 2-5. Izin / Sakit / Cuti (pengajuan disetujui)
+        $guruIzin = $rekap->where('status_hari', AbsensiMapelService::HARI_IZIN);
+        $sakit = $guruIzin->filter(fn ($r) => $r->izin->status == 's')->count();
+        $izin  = $guruIzin->filter(fn ($r) => $r->izin->status == 'i')->count();
+        $cuti  = $guruIzin->filter(fn ($r) => $r->izin->status == 'c')->count();
 
-        // 4. Jumlah Izin
-        $izin = DB::table('presensi')
-            ->where('tgl_presensi', $today)
-            ->where('status', 'i')
-            ->whereIn('nik', $nikHariIni)
-            ->count();
-
-        // 5. Jumlah Cuti
-        $cuti = DB::table('presensi')
-            ->where('tgl_presensi', $today)
-            ->where('status', 'c')
-            ->whereIn('nik', $nikHariIni)
-            ->count();
-
-        // 6. Jumlah Alpa: guru yang punya jam kerja tapi TIDAK ADA di tabel presensi hari ini
-        $nikSudahPresensi = DB::table('presensi')
-            ->where('tgl_presensi', $today)
-            ->whereIn('nik', $nikHariIni)
-            ->pluck('nik')
-            ->toArray();
-
-        $nikAlpa = array_diff($nikHariIni, $nikSudahPresensi);
-        $alpa    = count($nikAlpa);
+        // 6. Alpa: punya jadwal tapi tidak ada satu pun mapel diabsen dan tidak izin
+        $guruAlpa = $rekap->whereIn('status_hari', [AbsensiMapelService::HARI_ALPA, AbsensiMapelService::HARI_BELUM]);
+        $alpa = $guruAlpa->count();
 
         // 7. Persentase kehadiran
         $persentase = $totalGuru > 0 ? round(($hadir / $totalGuru) * 100) : 0;
 
-        // 8. Daftar Guru Izin/Sakit/Cuti (dari guru yang punya jam kerja hari ini)
-        $leaves = DB::table('presensi')
-            ->join('karyawan', 'presensi.nik', '=', 'karyawan.nik')
-            ->where('tgl_presensi', $today)
-            ->whereIn('presensi.status', ['s', 'i', 'c'])
-            ->whereIn('presensi.nik', $nikHariIni)
-            ->select('karyawan.nama_lengkap', 'presensi.status')
-            ->get();
-
+        // 8. Daftar Guru Izin/Sakit/Cuti
         $leaveLines = "";
-        if ($leaves->count() > 0) {
-            foreach ($leaves as $l) {
-                $type = $l->status == 's' ? 'Sakit' : ($l->status == 'i' ? 'Izin' : 'Cuti');
-                $leaveLines .= "- " . $l->nama_lengkap . " (" . $type . ")\n";
+        if ($guruIzin->count() > 0) {
+            foreach ($guruIzin as $l) {
+                $type = $l->izin->status == 's' ? 'Sakit' : ($l->izin->status == 'i' ? 'Izin' : 'Cuti');
+                $leaveLines .= "- " . $l->guru->nama_lengkap . " (" . $type . ")\n";
             }
         } else {
             $leaveLines = "- Tidak ada\n";
         }
 
-        // 9. Daftar Guru Alpa (punya jam kerja tapi tidak ada di presensi sama sekali)
+        // 9. Daftar Guru Alpa
         $alphaLines = "";
-        if (count($nikAlpa) > 0) {
-            $alphaTeachers = $guruHariIni->whereIn('nik', $nikAlpa);
-            foreach ($alphaTeachers as $a) {
-                $alphaLines .= "- " . $a->nama_lengkap . "\n";
+        if ($alpa > 0) {
+            foreach ($guruAlpa as $a) {
+                $alphaLines .= "- " . $a->guru->nama_lengkap . " (0/" . $a->jumlah_jadwal . " mapel)\n";
             }
         } else {
             $alphaLines = "- Tidak ada\n";
@@ -218,7 +129,8 @@ class SendDailyRecap extends Command
             . "--------------------------------------\n\n"
             . "*RINGKASAN KEHADIRAN*\n"
             . "- Guru Bertugas Hari Ini: " . $totalGuru . " Orang\n"
-            . "- Hadir: " . $hadir . " Orang (Tepat Waktu: " . ($hadir - $terlambat) . ", Terlambat: " . $terlambat . ")\n"
+            . "- Hadir: " . $hadir . " Orang (min. 1 mapel diabsen)\n"
+            . "- Mapel Diabsen: " . $mapelDiabsen . " dari " . $totalMapel . " Mapel\n"
             . "- Tidak Hadir: " . ($totalGuru - $hadir) . " Orang\n\n"
             . "*RINCIAN TIDAK HADIR*\n"
             . "- Sakit: " . $sakit . " Orang\n"

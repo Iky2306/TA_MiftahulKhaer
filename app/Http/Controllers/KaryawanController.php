@@ -50,7 +50,8 @@ class KaryawanController extends Controller
     {
         $nik = $request->nik;
         $nama_lengkap = $request->nama_lengkap;
-        $jabatan = $request->jabatan;
+        // Input "Guru mapel" sudah dihapus dari form; kolom jabatan NOT NULL sehingga default string kosong
+        $jabatan = $request->jabatan ?? '';
         $no_hp = $request->no_hp;
         $kode_dept = $request->kode_dept;
         $password = Hash::make('12345');
@@ -128,13 +129,16 @@ class KaryawanController extends Controller
             $data =  [
                 'nik' => $nik_baru,
                 'nama_lengkap' => $nama_lengkap,
-                'jabatan' => $jabatan,
                 'no_hp' => $no_hp,
                 'kode_dept' => $kode_dept,
                 'foto' => $foto,
                 'password' => $password,
                 'kode_cabang' => $kode_cabang
             ];
+            // Input "Guru mapel" sudah dihapus dari form; nilai jabatan lama tidak ditimpa
+            if ($request->has('jabatan')) {
+                $data['jabatan'] = $jabatan;
+            }
             $update = DB::table('karyawan')->where('nik', $nik)->update($data);
             if ($update) {
                 if ($request->hasFile('foto')) {
@@ -194,27 +198,6 @@ class KaryawanController extends Controller
             return Redirect::back()->with(['success' => 'Status Location Berhasil Diupdate']);
         } catch (\Exception $e) {
             return Redirect::back()->with(['warning' => 'Status Location Gagal Diupdate']);
-        }
-    }
-
-    public function lockandunlockjamkerja($nik)
-    {
-        try {
-            $karyawan = DB::table('karyawan')->where('nik', $nik)->first();
-            $status_jam_kerja = $karyawan->status_jam_kerja;
-            if ($status_jam_kerja == '1') {
-                DB::table('karyawan')->where('nik', $nik)->update([
-                    'status_jam_kerja' => '0'
-                ]);
-            } else {
-                DB::table('karyawan')->where('nik', $nik)->update([
-                    'status_jam_kerja' => '1'
-                ]);
-            }
-
-            return Redirect::back()->with(['success' => 'Status Jam Kerja Berhasil Diupdate']);
-        } catch (\Exception $e) {
-            return Redirect::back()->with(['warning' => 'Status Jam Kerja Gagal Diupdate']);
         }
     }
 

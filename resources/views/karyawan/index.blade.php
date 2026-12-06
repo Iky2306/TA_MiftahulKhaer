@@ -116,7 +116,6 @@
                                                 <th>No</th>
                                                 <th>Username</th>
                                                 <th>Nama</th>
-                                                <th>Guru mapel</th>
                                                 <th>No. HP</th>
                                                 <th>Foto</th>
                                                 <th>Kategori pendidik</th>
@@ -133,21 +132,6 @@
                                                         <path
                                                             d="M21.121 20.121a3 3 0 1 0 -4.242 0c.418 .419 1.125 1.045 2.121 1.879c1.051 -.89 1.759 -1.516 2.121 -1.879z" />
                                                         <path d="M19 18v.01" />
-                                                    </svg>
-                                                </th>
-                                                <th>
-                                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
-                                                        viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                                                        class="icon icon-tabler icons-tabler-outline icon-tabler-calendar-clock">
-                                                        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                                                        <path
-                                                            d="M10.5 21h-4.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v3" />
-                                                        <path d="M16 3v4" />
-                                                        <path d="M8 3v4" />
-                                                        <path d="M4 11h10" />
-                                                        <path d="M18 18m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" />
-                                                        <path d="M18 16.5v1.5l.5 .5" />
                                                     </svg>
                                                 </th>
                                                 <th title="Status Face ID">
@@ -175,7 +159,6 @@
                                                     <td>{{ $loop->iteration + $karyawan->firstItem() - 1 }}</td>
                                                     <td>{{ $d->nik }}</td>
                                                     <td>{{ $d->nama_lengkap }}</td>
-                                                    <td>{{ $d->jabatan }}</td>
                                                     <td>{{ $d->no_hp }}</td>
                                                     <td>
                                                         @if (empty($d->foto))
@@ -210,46 +193,6 @@
                                                             </a>
                                                         @else
                                                             <a href="/karyawan/{{ $d->nik }}/lockandunlocklocation">
-                                                                <span class="badge bg-success badge-sm">
-                                                                    <svg xmlns="http://www.w3.org/2000/svg"
-                                                                        class="icon icon-tabler icon-tabler-lock-open"
-                                                                        width="24" height="24" viewBox="0 0 24 24"
-                                                                        stroke-width="1.5" stroke="currentColor"
-                                                                        fill="none" stroke-linecap="round"
-                                                                        stroke-linejoin="round">
-                                                                        <path stroke="none" d="M0 0h24v24H0z"
-                                                                            fill="none" />
-                                                                        <path
-                                                                            d="M5 11m0 2a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z" />
-                                                                        <path
-                                                                            d="M12 16m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
-                                                                        <path d="M8 11v-5a4 4 0 0 1 8 0" />
-                                                                    </svg>
-                                                                </span>
-                                                            </a>
-                                                        @endif
-                                                    </td>
-                                                    <td class="text-center">
-                                                        @if ($d->status_jam_kerja == 1)
-                                                            <a href="/karyawan/{{ $d->nik }}/lockandunlockjamkerja">
-                                                                <span class=" badge bg-danger badge-sm">
-                                                                    <svg xmlns="http://www.w3.org/2000/svg"
-                                                                        class="icon icon-tabler icon-tabler-lock"
-                                                                        width="24" height="24" viewBox="0 0 24 24"
-                                                                        stroke-width="1.5" stroke="currentColor"
-                                                                        fill="none" stroke-linecap="round"
-                                                                        stroke-linejoin="round">
-                                                                        <path stroke="none" d="M0 0h24v24H0z"
-                                                                            fill="none" />
-                                                                        <path
-                                                                            d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z" />
-                                                                        <path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" />
-                                                                        <path d="M8 11v-4a4 4 0 1 1 8 0v4" />
-                                                                    </svg>
-                                                                </span>
-                                                            </a>
-                                                        @else
-                                                            <a href="/karyawan/{{ $d->nik }}/lockandunlockjamkerja">
                                                                 <span class="badge bg-success badge-sm">
                                                                     <svg xmlns="http://www.w3.org/2000/svg"
                                                                         class="icon icon-tabler icon-tabler-lock-open"
@@ -334,22 +277,6 @@
                                                                     </a>
                                                                 @endif
 
-                                                                <a href="/konfigurasi/{{ $d->nik }}/setjamkerja"
-                                                                    class="btn btn-success btn-sm ml-2">
-                                                                    <svg xmlns="http://www.w3.org/2000/svg"
-                                                                        class="icon icon-tabler icon-tabler-settings"
-                                                                        width="24" height="24" viewBox="0 0 24 24"
-                                                                        stroke-width="2" stroke="currentColor"
-                                                                        fill="none" stroke-linecap="round"
-                                                                        stroke-linejoin="round">
-                                                                        <path stroke="none" d="M0 0h24v24H0z"
-                                                                            fill="none"></path>
-                                                                        <path
-                                                                            d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z">
-                                                                        </path>
-                                                                        <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"></path>
-                                                                    </svg>
-                                                                </a>
                                                                 <a href="/karyawan/{{ Crypt::encrypt($d->nik) }}/resetpassword"
                                                                     class="btn btn-sm btn-warning">
                                                                     <svg xmlns="http://www.w3.org/2000/svg"
@@ -479,29 +406,6 @@
                                         </svg>
                                     </span>
                                     <input type="text" id="nama_lengkap" maxlength="100" value="" class="form-control" name="nama_lengkap" placeholder="Nama Lengkap">
-                                </div>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-12">
-                                <div class="input-icon mb-3">
-                                    <span class="input-icon-addon">
-                                        <!-- Download SVG icon from http://tabler-icons.io/i/user -->
-                                        <svg xmlns="http://www.w3.org/2000/svg"
-                                            class="icon icon-tabler icon-tabler-device-analytics" width="24"
-                                            height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
-                                            fill="none" stroke-linecap="round" stroke-linejoin="round">
-                                            <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-                                            <path
-                                                d="M3 4m0 1a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1z">
-                                            </path>
-                                            <path d="M7 20l10 0"></path>
-                                            <path d="M9 16l0 4"></path>
-                                            <path d="M15 16l0 4"></path>
-                                            <path d="M8 12l3 -3l2 2l3 -3"></path>
-                                        </svg>
-                                    </span>
-                                    <input type="text" id="jabatan" maxlength="100"value="" class="form-control" name="jabatan" placeholder="Guru mapel">
                                 </div>
                             </div>
                         </div>
@@ -664,7 +568,6 @@
             $("#frmKaryawan").submit(function() {
                 var nik = $("#nik").val();
                 var nama_lengkap = $("#nama_lengkap").val();
-                var jabatan = $("#jabatan").val();
                 var no_hp = $("#no_hp").val();
                 var kode_dept = $("#frmKaryawan").find("#kode_dept").val();
                 var kode_cabang = $("#frmKaryawan").find("#kode_cabang").val();
@@ -688,17 +591,6 @@
                         confirmButtonText: 'Ok'
                     }).then((result) => {
                         $("#nama_lengkap").focus();
-                    });
-
-                    return false;
-                } else if (jabatan == "") {
-                    Swal.fire({
-                        title: 'Warning!',
-                        text: 'Jabatan Harus Diisi !',
-                        icon: 'warning',
-                        confirmButtonText: 'Ok'
-                    }).then((result) => {
-                        $("#jabatan").focus();
                     });
 
                     return false;

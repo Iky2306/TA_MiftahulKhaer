@@ -117,7 +117,7 @@
                     <tr>
                         <td>Mapel</td>
                         <td>:</td>
-                        <td>{{ $karyawan->jabatan }}</td>
+                        <td>{{ $mapelDiajar ?: '-' }}</td>
                     </tr>
                     <tr>
                         <td>Jabatan</td>
@@ -139,8 +139,8 @@
             <tr>
                 <th style="width: 30px;">No.</th>
                 <th style="width: 100px;">Tanggal</th>
-                <th>Jam Masuk</th>
-                <th>Jam Pulang</th>
+                <th>{{ !empty($modeMapel) ? 'Mapel Diabsen' : 'Jam Masuk' }}</th>
+                <th>{{ !empty($modeMapel) ? 'Jam Absen Pertama' : 'Jam Pulang' }}</th>
                 <th style="width: 40px;">Status</th>
                 <th>Keterangan</th>
             </tr>
@@ -154,13 +154,15 @@
                         <td>{{ $d->jam_in }}</td>
                         <td>{{ $d->jam_out != null ? $d->jam_out : 'Belum Absen' }}</td>
                         <td>{{ strtoupper($d->status) }}</td>
-                        <td class="text-left">Hadir</td>
+                        <td class="text-left">{{ !empty($modeMapel) && !empty($d->keterangan) ? 'Hadir: ' . $d->keterangan : 'Hadir' }}</td>
                     </tr>
                 @else
                     @php
                         $bg = '';
                         if ($d->status == 'libur') {
                             $bg = 'style="background-color: #d4edda;"';
+                        } elseif ($d->status == 'a' && !empty($modeMapel)) {
+                            $bg = 'style="background-color: #f8d7da;"';
                         }
                     @endphp
                     <tr {!! $bg !!}>
@@ -175,6 +177,23 @@
             @endforeach
         </tbody>
     </table>
+
+    @if (!empty($modeMapel))
+        @php $jumlah = $presensi->countBy('status'); @endphp
+        <table class="data-table" style="width: auto; margin-top: 12px;">
+            <tr>
+                <th>Hadir</th><th>Izin</th><th>Sakit</th><th>Cuti</th><th>Alpa</th>
+            </tr>
+            <tr>
+                <td>{{ $jumlah['h'] ?? 0 }}</td>
+                <td>{{ $jumlah['i'] ?? 0 }}</td>
+                <td>{{ $jumlah['s'] ?? 0 }}</td>
+                <td>{{ $jumlah['c'] ?? 0 }}</td>
+                <td>{{ $jumlah['a'] ?? 0 }}</td>
+            </tr>
+        </table>
+        <p style="font-size: 10px; font-style: italic; margin-top: 6px;">Guru dihitung hadir bila minimal 1 mapel pada hari tersebut diabsen (Face ID atau koreksi/konfirmasi yang disetujui).</p>
+    @endif
 
     <div class="footer">
         <p>Tangerang, {{ date('d-m-Y') }}</p>

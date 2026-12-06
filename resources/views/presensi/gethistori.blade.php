@@ -55,15 +55,11 @@
     .badge-s { background-color: #ddebf7; color: #1f4e78; }
     .badge-c { background-color: #e8f8f5; color: #117864; }
     .badge-libur { background-color: #c6efce; color: #006100; }
-    
-    .text-left { text-align: left !important; }
-    .text-bold { font-weight: bold; }
-    .text-danger { color: #c00000 !important; }
-    .text-success { color: #385723 !important; }
-    .empty-cell { color: #a19f9d; font-style: italic; }
-</style>
-
-@if ($histori->isEmpty())
+    .badge-a { background-color: #fde2e2; color: #9b1c1c; }
+    .badge-belum { background-color: #edebe9; color: #605e5c; }
+    .mapel-list { margin: 0; padding-left: 14px; text-align: left; }
+    .mapel-list li { line-height: 1.5; }    
+    .text-left {@if ($histori->isEmpty())
     <div class="alert alert-outline-warning">
         <p class="m-0">Tidak ada data presensi untuk periode ini.</p>
     </div>
@@ -73,40 +69,42 @@
             <thead>
                 <tr>
                     <th style="width: 5%">No</th>
-                    <th style="width: 15%">Tanggal</th>
-                    <th style="width: 15%">Jadwal</th>
-                    <th style="width: 13%">Jam Masuk</th>
-                    <th style="width: 13%">Jam Pulang</th>
-                    <th style="width: 12%">Status</th>
-                    <th style="width: 27%">Keterangan</th>
+                    <th style="width: 14%">Tanggal</th>
+                    <th style="width: 11%">Mapel</th>
+                    <th style="width: 12%">Absen Pertama</th>
+                    <th style="width: 11%">Status</th>
+                    <th style="width: 47%">Keterangan</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach ($histori as $d)
                     <tr>
                         <td class="text-bold" style="background-color: #f3f2f1; color: #605e5c;">{{ $loop->iteration }}</td>
-                        <td class="text-bold">{{ date('d-m-Y', strtotime($d->tgl_presensi)) }}</td>
-                        
+                        <td class="text-bold">{{ date('d-m-Y', strtotime($d->tanggal)) }}</td>
+                        <td class="{{ $d->jadwal ? 'text-bold' : 'empty-cell' }}">
+                            {{ $d->jadwal ? $d->hadir . '/' . $d->jadwal : '-' }}
+                        </td>
+                        <td class="{{ $d->jam_pertama ? 'text-bold text-success' : 'empty-cell' }}">
+                            {{ $d->jam_pertama ? date('H:i', strtotime($d->jam_pertama)) : '-' }}
+                        </td>
+
                         @if ($d->status == 'h')
-                            <td>{{ date('H:i', strtotime($d->jam_masuk)) }} - {{ date('H:i', strtotime($d->jam_pulang)) }}</td>
-                            <td class="text-bold text-success">{{ date('H:i', strtotime($d->jam_in)) }}</td>
-                            <td class="text-bold">
-                                {!! $d->jam_out != null ? date('H:i', strtotime($d->jam_out)) : '<span class="text-danger">Belum Absen Pulang</span>' !!}
-                            </td>
                             <td><span class="status-badge badge-h">Hadir</span></td>
                             <td class="text-left">
-                                <span class="text-success" style="font-weight: 600;">Hadir</span>
+                                @if (count($d->mapel))
+                                    <ul class="mapel-list">
+                                        @foreach ($d->mapel as $m)
+                                            <li>{{ $m }}</li>
+                                        @endforeach
+                                    </ul>
+                                @else
+                                    <span class="text-success" style="font-weight: 600;">Hadir</span>
+                                @endif
                             </td>
                         @elseif ($d->status == 'i')
-                            <td class="empty-cell">-</td>
-                            <td class="empty-cell">-</td>
-                            <td class="empty-cell">-</td>
                             <td><span class="status-badge badge-i">Izin</span></td>
                             <td class="text-left text-bold">IZIN - {{ $d->keterangan }}</td>
                         @elseif ($d->status == 's')
-                            <td class="empty-cell">-</td>
-                            <td class="empty-cell">-</td>
-                            <td class="empty-cell">-</td>
                             <td><span class="status-badge badge-s">Sakit</span></td>
                             <td class="text-left text-bold">
                                 SAKIT - {{ $d->keterangan }}
@@ -115,17 +113,17 @@
                                 @endif
                             </td>
                         @elseif ($d->status == 'c')
-                            <td class="empty-cell">-</td>
-                            <td class="empty-cell">-</td>
-                            <td class="empty-cell">-</td>
                             <td><span class="status-badge badge-c">Cuti</span></td>
                             <td class="text-left text-bold">CUTI - {{ $d->keterangan }}</td>
                         @elseif ($d->status == 'libur')
-                            <td class="empty-cell">-</td>
-                            <td class="empty-cell">-</td>
-                            <td class="empty-cell">-</td>
                             <td><span class="status-badge badge-libur">Libur</span></td>
                             <td class="text-left text-success" style="font-weight: 600;">HARI LIBUR - {{ $d->keterangan }}</td>
+                        @elseif ($d->status == 'a')
+                            <td><span class="status-badge badge-a">Alpa</span></td>
+                            <td class="text-left text-danger" style="font-weight: 600;">Tidak ada mapel yang diabsen</td>
+                        @else
+                            <td><span class="status-badge badge-belum">Belum</span></td>
+                            <td class="text-left empty-cell">Mapel belum selesai / belum diabsen</td>
                         @endif
                     </tr>
                 @endforeach

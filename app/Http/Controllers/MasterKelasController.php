@@ -39,7 +39,7 @@ class MasterKelasController extends Controller
 
         $kelas = $query->with('waliKelas')->orderBy('kode_kelas')->get();
         $cabang = DB::table('cabang')->orderBy('kode_cabang')->get();
-        $gurus = Karyawan::where('kode_dept', '!=', 'PPT')->orderBy('nama_lengkap')->get();
+        $gurus = Karyawan::orderBy('nama_lengkap')->get();
 
         return view('masterkelas.index', compact('kelas', 'cabang', 'gurus'));
     }

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\JadwalMengajarController;
+use App\Services\AbsensiMapelService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -10,74 +12,16 @@ use Illuminate\Support\Facades\Log;
 
 class KonfirmasiKehadiranController extends Controller
 {
-    // ─── Helper: sama persis dengan PresensiController ─────────────────────
-    private function getNamaHari($dayCode)
+    public function __construct(private AbsensiMapelService $absensi)
     {
-        $map = [
-            'Mon' => 'Senin', 'Tue' => 'Selasa', 'Wed' => 'Rabu',
-            'Thu' => 'Kamis', 'Fri' => 'Jumat', 'Sat' => 'Sabtu', 'Sun' => 'Minggu',
-        ];
-        return $map[$dayCode] ?? $dayCode;
     }
 
-    /**
-     * Ambil jam kerja REGULER guru (per hari — bukan date-specific override).
-     * Untuk konfirmasi kehadiran, kita hanya cek jadwal mingguan reguler.
-     * Priority: Personal schedule → Dept/Cabang default
-     */
-    private function getJamKerja($nik, $tanggal, $kode_dept, $kode_cabang)
+    /** Hari-hari guru memiliki jadwal mapel aktif (urut Senin–Minggu). */
+    private function getHariMengajar($nik)
     {
-        $namahari = $this->getNamaHari(date('D', strtotime($tanggal)));
+        $hari = DB::table('jadwal_mengajar')->where('nik', $nik)->where('aktif', 1)->distinct()->pluck('hari')->all();
 
-        // 1. Cek apakah guru punya jadwal PERSONAL (hari apapun)
-        $cekJadwalPersonal = DB::table('konfigurasi_jamkerja')
-            ->where('nik', $nik)
-            ->exists();
-
-        if ($cekJadwalPersonal) {
-            // Jika punya jadwal personal, HANYA ambil dari jadwal personal
-            // Jika hari yang dipilih tidak ada di jadwal personal, return null (tidak boleh fallback)
-            return DB::table('konfigurasi_jamkerja')
-                ->join('jam_kerja', 'konfigurasi_jamkerja.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
-                ->where('nik', $nik)
-                ->where('hari', $namahari)
-                ->first();
-        }
-
-        // 2. Jika TIDAK punya jadwal personal sama sekali, baru pakai default Dept/Cabang
-        return DB::table('konfigurasi_jk_dept_detail')
-            ->join('konfigurasi_jk_dept', 'konfigurasi_jk_dept_detail.kode_jk_dept', '=', 'konfigurasi_jk_dept.kode_jk_dept')
-            ->join('jam_kerja', 'konfigurasi_jk_dept_detail.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
-            ->where('kode_dept', $kode_dept)
-            ->where('kode_cabang', $kode_cabang)
-            ->where('hari', $namahari)
-            ->first();
-    }
-
-    /**
-     * Kembalikan daftar hari kerja reguler guru (untuk ditampilkan di form).
-     */
-    private function getHariKerja($nik, $kode_dept, $kode_cabang)
-    {
-        // Ambil hari dari jadwal personal
-        $personal = DB::table('konfigurasi_jamkerja')
-            ->where('nik', $nik)
-            ->pluck('hari')
-            ->unique()->values()
-            ->toArray();
-
-        if (!empty($personal)) {
-            return $personal;
-        }
-
-        // Jika tidak ada personal, ambil dari dept/cabang default
-        return DB::table('konfigurasi_jk_dept_detail')
-            ->join('konfigurasi_jk_dept', 'konfigurasi_jk_dept_detail.kode_jk_dept', '=', 'konfigurasi_jk_dept.kode_jk_dept')
-            ->where('kode_dept', $kode_dept)
-            ->where('kode_cabang', $kode_cabang)
-            ->pluck('hari')
-            ->unique()->values()
-            ->toArray();
+        return array_values(array_intersect(JadwalMengajarController::HARI, $hari));
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -87,9 +31,8 @@ class KonfirmasiKehadiranController extends Controller
     public function create()
     {
         $nik = Auth::guard('karyawan')->user()->nik;
-        $karyawan = DB::table('karyawan')->where('nik', $nik)->first();
-        $hari_kerja = $this->getHariKerja($nik, $karyawan->kode_dept, $karyawan->kode_cabang);
-        
+        $hari_kerja = $this->getHariMengajar($nik);
+
         return view('konfirmasikehadiran.create', compact('hari_kerja'));
     }
 
@@ -101,7 +44,6 @@ class KonfirmasiKehadiranController extends Controller
     {
         $tanggal = $request->tanggal;
         $nik = trim(Auth::guard('karyawan')->user()->nik);
-        $karyawan = DB::table('karyawan')->where('nik', $nik)->first();
 
         // Validasi: tanggal tidak boleh masa depan (lebih dari hari ini)
         // Hari ini (today) diperbolehkan
@@ -158,26 +100,52 @@ class KonfirmasiKehadiranController extends Controller
             ->whereIn('status', ['pending', 'approved'])
             ->exists();
 
-        // 4. Ambil jadwal kerja
-        $jk = $this->getJamKerja($nik, $tanggal, $karyawan->kode_dept, $karyawan->kode_cabang);
-        $hari_kerja = $this->getHariKerja($nik, $karyawan->kode_dept, $karyawan->kode_cabang);
-
-        return response()->json([
-            'jam_kerja'      => $jk,
-            'sudah_absen'    => false,
-            'sudah_diajukan' => $sudah_diajukan,
-            'hari_kerja'     => $hari_kerja,
-        ]);
+        // 4. Ambil jadwal mapel hari itu
+        return response()->json($this->cekJadwalMapel($nik, $tanggal, $sudah_diajukan));
     }
 
+    /**
+     * Hasil cek tanggal berdasarkan jadwal mapel:
+     * jam_kerja berisi rentang jam mapel pertama s/d terakhir, ditambah daftar mapel.
+     */
+    private function cekJadwalMapel($nik, $tanggal, $sudah_diajukan)
+    {
+        ['jadwal' => $jadwal, 'belum' => $belum] = $this->absensi->jadwalUntukKonfirmasi($nik, $tanggal);
+
+        $hasil = [
+            'jam_kerja'      => null,
+            'sudah_absen'    => false,
+            'sudah_diajukan' => $sudah_diajukan,
+            'hari_kerja'     => $this->getHariMengajar($nik),
+        ];
+
+        if ($jadwal->isEmpty()) {
+            return $hasil;
+        }
+        if ($belum->isEmpty()) {
+            $hasil['sudah_absen'] = true;
+            return $hasil;
+        }
+
+        $hasil['jam_kerja'] = [
+            'kode_jam_kerja' => '',
+            'jam_masuk'      => substr($jadwal->min('jam_mulai'), 0, 5),
+            'jam_pulang'     => substr($jadwal->max('jam_selesai'), 0, 5),
+        ];
+        $hasil['mapel'] = $jadwal->map(fn ($j) => [
+            'jam'   => substr($j->jam_mulai, 0, 5) . '–' . substr($j->jam_selesai, 0, 5),
+            'mapel' => $j->mapel->nama_mapel ?? '-',
+            'kelas' => $j->kelas->nama_kelas ?? $j->kode_kelas,
+            'sudah' => !$belum->contains('id', $j->id),
+        ])->values();
+
+        return $hasil;
+    }
 
     public function store(Request $request)
     {
         $request->validate([
             'tanggal'       => 'required|date|before_or_equal:today',  // ← diubah: sebelumnya 'before:today', sekarang 'before_or_equal:today'
-            'kode_jam_kerja'=> 'required',
-            'jam_masuk'     => 'required',
-            'jam_keluar'    => 'required',
             'alasan'        => 'required|min:10',
             'bukti'         => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
         ]);
@@ -191,14 +159,25 @@ class KonfirmasiKehadiranController extends Controller
                 ->with('error', 'Tanggal ' . date('d-m-Y', strtotime($request->tanggal)) . ' tercatat sebagai hari libur: ' . ($cekLibur->keterangan ?? 'Hari Libur') . '. Tidak dapat mengajukan konfirmasi kehadiran.');
         }
         
+        // Konfirmasi mencakup mapel hari itu yang belum diabsen
+        ['jadwal' => $jadwal, 'belum' => $jadwalBelum] = $this->absensi->jadwalUntukKonfirmasi($nik, $request->tanggal);
+        if ($jadwal->isEmpty()) {
+            return back()->withInput()->with('error', 'Anda tidak memiliki jadwal mengajar pada tanggal tersebut.');
+        }
+        if ($jadwalBelum->isEmpty()) {
+            return back()->withInput()->with('error', 'Semua mapel pada tanggal tersebut sudah tercatat hadir.');
+        }
+        $jamMulai = $jadwal->min('jam_mulai');
+        $jamSelesai = $jadwal->max('jam_selesai');
+
         $quick_token = bin2hex(random_bytes(20));
         // Data yang akan disimpan
         $data = [
             'nik'            => $nik,
             'tanggal'        => $request->tanggal,
-            'kode_jam_kerja' => $request->kode_jam_kerja,
-            'jam_masuk'      => $request->jam_masuk,
-            'jam_keluar'     => $request->jam_keluar,
+            'kode_jam_kerja' => null,
+            'jam_masuk'      => $jamMulai,
+            'jam_keluar'     => $jamSelesai,
             'alasan'         => $request->alasan,
             'status'         => 'pending',
             'quick_approve_token' => $quick_token,
@@ -230,7 +209,17 @@ class KonfirmasiKehadiranController extends Controller
                     ->with('error', 'Anda sudah mengajukan konfirmasi kehadiran untuk tanggal ini.');
             }
 
-            DB::table('konfirmasi_kehadiran')->insert($data);
+            $konfirmasiId = DB::table('konfirmasi_kehadiran')->insertGetId($data);
+
+            // Catat mapel yang akan diisi saat disetujui
+            foreach ($jadwalBelum as $j) {
+                DB::table('konfirmasi_kehadiran_detail')->insert([
+                    'konfirmasi_id' => $konfirmasiId,
+                    'jadwal_id'     => $j->id,
+                    'created_at'    => now(),
+                    'updated_at'    => now(),
+                ]);
+            }
             DB::commit();
         } catch (\Exception $e) {
             DB::rollBack();
@@ -261,7 +250,7 @@ class KonfirmasiKehadiranController extends Controller
                         . "Nama: " . $nama_lengkap . "\n"
                         . "Unit: " . $nama_cabang . "\n"
                         . "Tanggal: " . date('d-m-Y', strtotime($request->tanggal)) . "\n"
-                        . "Jam Kerja: " . $request->jam_masuk . " s/d " . $request->jam_keluar . "\n"
+                        . "Mapel: " . $jadwalBelum->count() . " mapel (" . substr($jamMulai, 0, 5) . " s/d " . substr($jamSelesai, 0, 5) . ")\n"
                         . "Alasan: " . $request->alasan . "\n\n"
                         . "Mohon pemeriksaan dan verifikasi di panel administrator SiGuru.\n"
                         . "Terima kasih.\n\n"
@@ -340,24 +329,10 @@ class KonfirmasiKehadiranController extends Controller
             return back()->with('error', 'Pengajuan tidak ditemukan atau sudah diproses.');
         }
 
-        // Cek duplikat presensi (race condition guard)
-        $sudahAbsen = DB::table('presensi')
-            ->where('nik', $pengajuan->nik)
-            ->where('tgl_presensi', $pengajuan->tanggal)
-            ->exists();
-
         DB::beginTransaction();
         try {
-            if (!$sudahAbsen) {
-                DB::table('presensi')->insert([
-                    'nik'            => $pengajuan->nik,
-                    'tgl_presensi'   => $pengajuan->tanggal,
-                    'jam_in'         => $pengajuan->jam_masuk,
-                    'jam_out'        => $pengajuan->jam_keluar,
-                    'kode_jam_kerja' => $pengajuan->kode_jam_kerja,
-                    'status'         => 'h',
-                ]);
-            }
+            // Semua mapel hari itu terisi hadir
+            $this->absensi->isiKehadiranDariKonfirmasi($pengajuan);
 
             DB::table('konfirmasi_kehadiran')->where('id', $id)->update([
                 'status'       => 'approved',

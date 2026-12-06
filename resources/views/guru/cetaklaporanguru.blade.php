@@ -202,9 +202,9 @@
                 <td>{{ $karyawan->nama_lengkap }}</td>
             </tr>
             <tr>
-                <td><strong>Jabatan</strong></td>
+                <td><strong>Mapel</strong></td>
                 <td>:</td>
-                <td>{{ $karyawan->jabatan }}</td>
+                <td>{{ $mapelDiajar ?: '-' }}</td>
             </tr>
             <tr>
                 <td><strong>Departemen</strong></td>

@@ -95,7 +95,7 @@
     <div class="report-card">
         <div style="padding: 14px;">
             <div style="font-size: 16px; font-weight: 700; color: #1e293b;">{{ $karyawan->nama_lengkap }}</div>
-            <div style="font-size: 12px; color: #64748b; margin-top: 2px;">{{ $karyawan->jabatan }} &middot; {{ $karyawan->nama_dept }}</div>
+            <div style="font-size: 12px; color: #64748b; margin-top: 2px;">{{ $mapelDiajar ?: '-' }} &middot; {{ $karyawan->nama_dept }}</div>
             <div style="font-size: 12px; color: #64748b;">Periode: <strong>{{ date('d-m-Y', strtotime($dari_tanggal)) }} s/d {{ date('d-m-Y', strtotime($sampai_tanggal)) }}</strong></div>
 
             @php

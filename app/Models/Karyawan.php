@@ -52,13 +52,6 @@ class Karyawan extends Authenticatable
         return $this->hasMany(Setjamkerjabydate::class, 'nik', 'nik');
     }
 
-    /**
-     * Cek apakah karyawan adalah Petugas Piket
-     */
-    public function isPetugasPiket(): bool
-    {
-        return $this->kode_dept === 'PPT';
-    }
 
     /**
      * Cek apakah karyawan adalah Wali Kelas
@@ -73,6 +66,6 @@ class Karyawan extends Authenticatable
      */
     public function isGuru(): bool
     {
-        return $this->kode_dept !== 'PPT' && $this->kode_dept !== '2';
+        return $this->kode_dept !== '2';
     }
 }

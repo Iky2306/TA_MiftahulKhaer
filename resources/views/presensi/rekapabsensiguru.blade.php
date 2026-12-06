@@ -107,8 +107,8 @@
                     <tr>
                         <th style="width: 30px;">No</th>
                         <th>Tanggal</th>
-                        <th>Masuk</th>
-                        <th>Pulang</th>
+                        <th>{{ !empty($modeMapel) ? 'Mapel' : 'Masuk' }}</th>
+                        <th>{{ !empty($modeMapel) ? 'Jam Absen' : 'Pulang' }}</th>
                         <th>Status</th>
                         <th>Keterangan</th>
                     </tr>
@@ -123,6 +123,8 @@
                             <td>
                                 @if($d->status == 'h')
                                     <span class="badge bg-success-lt" style="font-size: 9px;">H</span>
+                                @elseif($d->status == 'a')
+                                    <span class="badge bg-danger-lt" style="font-size: 9px;">A</span>
                                 @elseif($d->status == 'libur')
                                     <span class="badge bg-secondary-lt" style="font-size: 9px;">LIBUR</span>
                                 @else
@@ -132,6 +134,9 @@
                             <td class="text-start" style="font-size: 10px;">
                                 @if($d->status == 'h')
                                     <span class="text-success">Hadir</span>
+                                    @if (!empty($modeMapel) && !empty($d->keterangan))
+                                        <div class="text-muted">{{ $d->keterangan }}</div>
+                                    @endif
                                 @else
                                     <span class="text-muted">{{ $d->keterangan ?? '-' }}</span>
                                 @endif

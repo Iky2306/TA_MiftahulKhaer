@@ -430,7 +430,7 @@
                 <input type="file" name="foto" id="avatarUpload" accept=".png, .jpg, .jpeg">
             </div>
             <h3 class="profile-name">{{ $karyawan->nama_lengkap }}</h3>
-            <div class="profile-subtitle">{{ $karyawan->jabatan ?? 'Not Set' }}</div>
+            <div class="profile-subtitle">{{ $karyawan->nik }}</div>
             <div class="profile-file-info" id="fileInfo">
                 <span class="file-selected-badge">
                     <ion-icon name="image-outline"></ion-icon>

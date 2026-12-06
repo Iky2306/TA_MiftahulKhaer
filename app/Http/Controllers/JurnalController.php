@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 use App\Models\JurnalMengajar;
 use App\Models\MasterKelas;
 use App\Models\MasterMapelKelas;
+use App\Models\PresensiMapel;
+use App\Services\AbsensiMapelService;
 
 class JurnalController extends Controller
 {
@@ -32,7 +34,9 @@ class JurnalController extends Controller
             ->orderBy('tanggal', 'desc')->orderBy('jam_mulai', 'desc')
             ->get();
 
-        return view('jurnal.index', compact('dari_tanggal', 'sampai_tanggal', 'namabulan', 'karyawan', 'jurnal'));
+        $mapelDiajar = app(\App\Services\AbsensiMapelService::class)->mapelDiajar($nik);
+
+        return view('jurnal.index', compact('dari_tanggal', 'sampai_tanggal', 'namabulan', 'karyawan', 'jurnal', 'mapelDiajar'));
     }
 
     private function checkAksesJurnal()
@@ -42,52 +46,27 @@ class JurnalController extends Controller
         $tgl_hari_ini = date('Y-m-d');
         $namahari = $this->gethari(date('D', strtotime($tgl_hari_ini)));
 
-        // 1. Cek Absen Masuk Hari Ini
-        $presensi_hari_ini = DB::table('presensi')
-            ->where('nik', $nik)
-            ->where('tgl_presensi', $tgl_hari_ini)
-            ->whereNotNull('jam_in')
-            ->first();
+        // 1. Cek Jadwal Mengajar Hari Ini
+        $jadwal = app(AbsensiMapelService::class)->jadwalGuru($nik, $tgl_hari_ini);
 
-        if (!$presensi_hari_ini) {
-            return [
-                'status'  => false,
-                'message' => 'Anda belum melakukan Absen Masuk hari ini. Silakan melakukan presensi/absen masuk terlebih dahulu sebelum mengisi E-Jurnal.'
-            ];
-        }
-
-        // 2. Cek Jadwal Mengajar / Jam Kerja Hari Ini
-        // a. Cek Jam Kerja By Date
-        $jamkerja = DB::table('konfigurasi_jamkerja_by_date')
-            ->join('jam_kerja', 'konfigurasi_jamkerja_by_date.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
-            ->where('nik', $nik)
-            ->where('tanggal', $tgl_hari_ini)
-            ->first();
-
-        if (!$jamkerja) {
-            // b. Cek Jam Kerja Harian Per-Orang
-            $jamkerja = DB::table('konfigurasi_jamkerja')
-                ->join('jam_kerja', 'konfigurasi_jamkerja.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
-                ->where('nik', $nik)
-                ->where('hari', $namahari)
-                ->first();
-
-            if (!$jamkerja) {
-                // c. Cek Jam Kerja Departemen Detail
-                $jamkerja = DB::table('konfigurasi_jk_dept_detail')
-                    ->join('konfigurasi_jk_dept', 'konfigurasi_jk_dept_detail.kode_jk_dept', '=', 'konfigurasi_jk_dept.kode_jk_dept')
-                    ->join('jam_kerja', 'konfigurasi_jk_dept_detail.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
-                    ->where('kode_dept', $user->kode_dept)
-                    ->where('kode_cabang', $user->kode_cabang)
-                    ->where('hari', $namahari)
-                    ->first();
-            }
-        }
-
-        if (!$jamkerja) {
+        if ($jadwal->isEmpty()) {
             return [
                 'status'  => false,
                 'message' => 'Anda tidak memiliki jadwal mengajar pada hari ' . $namahari . '. E-Jurnal hanya dapat diisi ketika ada jadwal mengajar.'
+            ];
+        }
+
+        // 2. Cek Absen Mapel Hari Ini (minimal 1 mapel sudah diabsen)
+        $sudahAbsen = DB::table('presensi_mapel')
+            ->where('nik', $nik)
+            ->where('tanggal', $tgl_hari_ini)
+            ->whereIn('status', PresensiMapel::STATUS_HADIR)
+            ->exists();
+
+        if (!$sudahAbsen) {
+            return [
+                'status'  => false,
+                'message' => 'Anda belum melakukan absen mapel hari ini. Silakan absen mapel terlebih dahulu di menu Jadwal Saya sebelum mengisi E-Jurnal.'
             ];
         }
 
@@ -231,8 +210,10 @@ class JurnalController extends Controller
             ->orderBy('tanggal')->orderBy('jam_mulai')
             ->get();
 
+        $mapelDiajar = app(\App\Services\AbsensiMapelService::class)->mapelDiajar($nik);
+
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('presensi.cetaklaporanjurnal_pdf', compact(
-            'dari_tanggal', 'sampai_tanggal', 'namabulan', 'karyawan', 'jurnal'
+            'dari_tanggal', 'sampai_tanggal', 'namabulan', 'karyawan', 'jurnal', 'mapelDiajar'
         ));
         $pdf->setPaper('a4', 'landscape');
 

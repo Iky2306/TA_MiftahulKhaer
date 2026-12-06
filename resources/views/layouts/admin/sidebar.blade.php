@@ -257,6 +257,14 @@
                                         href="/panel/masterkelas">
                                         Data Kelas (QR)
                                     </a>
+                                    <a class="dropdown-item {{ request()->is(['panel/jadwalmengajar']) ? 'active' : '' }}"
+                                        href="/panel/jadwalmengajar">
+                                        Jadwal Mengajar
+                                    </a>
+                                    <a class="dropdown-item {{ request()->is(['panel/jampelajaran']) ? 'active' : '' }}"
+                                        href="/panel/jampelajaran">
+                                        Jam Pelajaran
+                                    </a>
                                     {{-- 
                                     <a class="dropdown-item {{ request()->is(['panel/mastersiswa']) ? 'active' : '' }}"
                                         href="/panel/mastersiswa">
@@ -282,7 +290,7 @@
                     </div>
                 </li>
                 @endrole
-                @role('administrator', 'user')
+                @role('administrator|kepsek', 'user')
                 <li class="nav-item">
                     <a class="nav-link {{ request()->is('presensi/monitoring') ? 'active' : '' }}"
                         href="/presensi/monitoring">
@@ -300,7 +308,7 @@
                     </a>
                 </li>
                 @endrole
-                @role('administrator', 'user')
+                @role('administrator|kepsek', 'user')
                 <li class="nav-item">
                     <a class="nav-link {{ request()->is('presensi/izinsakit') ? 'active' : '' }}"
                         href="/presensi/izinsakit">
@@ -319,11 +327,15 @@
                         </span>
                         <span class="nav-link-title">
                             Monitoring Pengajuan
+                            @php $jumlahKoreksiPending = \App\Models\KoreksiAbsenMapel::where('status', 'pending')->count(); @endphp
+                            @if ($jumlahKoreksiPending)
+                                <span class="badge bg-red ms-1" title="Koreksi absen mapel menunggu">{{ $jumlahKoreksiPending }}</span>
+                            @endif
                         </span>
                     </a>
                 </li>
                 @endrole
-                @role('administrator', 'user')
+                @role('administrator|kepsek', 'user')
                 <li class="nav-item">
                     <a class="nav-link {{ request()->is('panel/monitoringkelas') ? 'active' : '' }}"
                         href="/panel/monitoringkelas">
@@ -336,7 +348,7 @@
                     </a>
                 </li>
                 @endrole
-                @role('staff', 'user')
+                @role('staff|kepsek', 'user')
                 <li class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle {{ request()->is(['presensi/laporan', 'presensi/rekap']) ? 'show' : '' }}"
                         href="#navbar-base" data-bs-toggle="dropdown" data-bs-auto-close="false" role="button"
@@ -370,16 +382,18 @@
                                     href="/presensi/rekap">
                                     Rekap absensi
                                 </a>
-                                {{-- 
+                                @role('kepsek', 'user')
                                 <a class="dropdown-item {{ request()->is(['panel/jurnal/laporan']) ? 'active' : '' }}"
                                     href="/panel/jurnal/laporan">
                                     Laporan jurnal guru
                                 </a>
-                                --}}
+                                @endrole
                             </div>
                         </div>
                     </div>
                 </li>
+                @endrole
+                @role('staff', 'user')
 <li class="nav-item dropdown {{ request()->is(['payroll', 'payroll/guru*', 'payroll/petugas*', 'payroll/pengabdian*']) ? 'show' : '' }}">
     <a class="nav-link dropdown-toggle {{ request()->is(['payroll', 'payroll/guru*', 'payroll/petugas*', 'payroll/pengabdian*']) ? 'show' : '' }}"
         href="#navbar-payroll" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button"
@@ -451,7 +465,7 @@
 </li>
                 @endrole
 
-                @role('administrator', 'user')
+                @role('administrator|kepsek', 'user')
                 <li class="nav-item">
                     <a class="nav-link {{ request()->is('pengumuman') ? 'active' : '' }}" href="/pengumuman">
                         <span class="nav-link-icon d-md-none d-lg-inline-block">
@@ -500,10 +514,6 @@
                                     <a class="dropdown-item  {{ request()->is(['konfigurasi/harilibur']) ? 'active' : '' }}"
                                         href="/konfigurasi/harilibur">
                                         Konfigurasi hari libur
-                                    </a>
-                                    <a class="dropdown-item  {{ request()->is(['konfigurasi/jamkerja']) ? 'active' : '' }}"
-                                        href="/konfigurasi/jamkerja">
-                                        Konfigurasi jam kerja pegawai
                                     </a>
                                     <a class="dropdown-item  {{ request()->is(['konfigurasi/admins']) ? 'active' : '' }}"
                                         href="/konfigurasi/admins">

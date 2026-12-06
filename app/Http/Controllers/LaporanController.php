@@ -90,6 +90,8 @@ class LaporanController extends Controller
             ->orderBy('tgl_presensi')
             ->get();
 
-        return view('guru.cetaklaporanguru', compact('bulan', 'tahun', 'namabulan', 'karyawan', 'presensi'));
+        $mapelDiajar = app(\App\Services\AbsensiMapelService::class)->mapelDiajar($nik);
+
+        return view('guru.cetaklaporanguru', compact('bulan', 'tahun', 'namabulan', 'karyawan', 'presensi', 'mapelDiajar'));
     }
 }

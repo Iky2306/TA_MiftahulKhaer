@@ -51,6 +51,15 @@
                             @endif
                         </a>
                     </li>
+                    <li class="nav-item">
+                        <a class="nav-link {{ request('tab') === 'koreksi' ? 'active' : '' }}"
+                           href="{{ request()->fullUrlWithQuery(['tab' => 'koreksi']) }}">
+                            Koreksi Absen Mapel
+                            @if($pendingKoreksi > 0)
+                                <span class="badge bg-warning text-dark ms-1">{{ $pendingKoreksi }}</span>
+                            @endif
+                        </a>
+                    </li>
                 </ul>
             </div>
 
@@ -74,7 +83,7 @@
                             <input type="text" value="{{ Request('nama_lengkap') }}"
                                    class="form-control form-control-sm" placeholder="Nama pegawai" name="nama_lengkap">
                         </div>
-                        @if(Auth::guard('user')->user()?->hasRole('administrator'))
+                        @if(Auth::guard('user')->user()?->hasAnyRole(['administrator', 'kepsek']))
                         <div class="col-md-2">
                             <select name="kode_cabang" class="form-select form-select-sm">
                                 <option value="">Semua Lokasi</option>
@@ -119,7 +128,7 @@
                             <th>Keterangan</th>
                             <th width="50">Bukti</th>
                             <th width="80">Status</th>
-                            @if(Auth::guard('user')->user()?->hasRole('administrator'))
+                            @if(Auth::guard('user')->user()?->hasAnyRole(['administrator', 'kepsek']))
                                 <th width="100">Aksi</th>
                             @endif
                         </tr>
@@ -169,7 +178,7 @@
                                         <span class="badge bg-danger">Ditolak</span>
                                     @endif
                                 </td>
-                                @if(Auth::guard('user')->user()?->hasRole('administrator'))
+                                @if(Auth::guard('user')->user()?->hasAnyRole(['administrator', 'kepsek']))
                                     <td>
                                         @if($d->status_approved == 0)
                                             <a href="#" class="btn btn-sm btn-success approve"
@@ -304,6 +313,118 @@
             <div class="card-footer">{{ $konfirmasi->links('vendor.pagination.bootstrap-5') }}</div>
             @endif
 
+            {{-- ═══════════════════════════════════════════════════════════════ --}}
+            {{-- TAB: KOREKSI ABSEN MAPEL (guru lupa absen 1 mapel) --}}
+            {{-- ═══════════════════════════════════════════════════════════════ --}}
+            @if(request('tab') === 'koreksi')
+            <div class="card-body pb-0">
+                <form action="/presensi/izinsakit" method="GET" autocomplete="off">
+                    <input type="hidden" name="tab" value="koreksi">
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-2">
+                            <input type="date" value="{{ Request('dari') }}" name="dari"
+                                   class="form-control form-control-sm" placeholder="Dari tanggal">
+                        </div>
+                        <div class="col-md-2">
+                            <input type="date" value="{{ Request('sampai') }}" name="sampai"
+                                   class="form-control form-control-sm" placeholder="Sampai tanggal">
+                        </div>
+                        <div class="col-md-3">
+                            <input type="text" value="{{ Request('nama') }}" name="nama"
+                                   class="form-control form-control-sm" placeholder="Nama guru">
+                        </div>
+                        <div class="col-md-2">
+                            <select name="status_koreksi" class="form-select form-select-sm">
+                                <option value="">Semua Status</option>
+                                <option value="pending"  {{ Request('status_koreksi')=='pending'  ? 'selected':'' }}>Pending</option>
+                                <option value="approved" {{ Request('status_koreksi')=='approved' ? 'selected':'' }}>Disetujui</option>
+                                <option value="rejected" {{ Request('status_koreksi')=='rejected' ? 'selected':'' }}>Ditolak</option>
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-primary btn-sm">Cari</button>
+                            <a href="/presensi/izinsakit?tab=koreksi" class="btn btn-secondary btn-sm">Reset</a>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-vcenter table-bordered table-hover" style="font-size:13px;">
+                    <thead>
+                        <tr>
+                            <th width="35">No</th>
+                            <th>Nama Guru</th>
+                            <th width="90">Tanggal</th>
+                            <th>Mapel</th>
+                            <th>Alasan</th>
+                            <th width="55">Bukti</th>
+                            <th width="80">Status</th>
+                            <th width="130">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($koreksi as $d)
+                            <tr>
+                                <td class="text-muted">{{ $koreksi->firstItem() + $loop->index }}</td>
+                                <td>
+                                    <div style="font-weight:600;">{{ $d->guru->nama_lengkap ?? $d->nik }}</div>
+                                    <small class="text-muted">{{ $d->nik }} &middot; diajukan {{ $d->created_at?->format('d/m H:i') }}</small>
+                                </td>
+                                <td>{{ date('d/m/Y', strtotime($d->tanggal)) }}</td>
+                                <td>
+                                    <div style="font-weight:600;">{{ $d->jadwal->mapel->nama_mapel ?? '-' }}</div>
+                                    <small class="text-muted">
+                                        {{ $d->jadwal->kelas->nama_kelas ?? '-' }} &middot;
+                                        {{ $d->jadwal ? substr($d->jadwal->jam_mulai, 0, 5) . '-' . substr($d->jadwal->jam_selesai, 0, 5) : '-' }}
+                                    </small>
+                                </td>
+                                <td style="font-size:12px; max-width:220px; white-space:pre-wrap;">{{ $d->alasan }}
+                                    @if($d->catatan_admin)
+                                        <br><em class="text-muted" style="font-size:10px;">Catatan: {{ $d->catatan_admin }}</em>
+                                    @endif
+                                </td>
+                                <td class="text-center">
+                                    @if($d->bukti)
+                                        <a href="{{ Storage::url('uploads/koreksi_absen/' . $d->bukti) }}"
+                                           target="_blank" class="btn btn-sm btn-outline-secondary" style="font-size:10px; padding:2px 6px;">Lihat</a>
+                                    @else
+                                        <span class="text-muted">—</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if($d->status === 'pending')
+                                        <span class="badge bg-warning text-dark">Pending</span>
+                                    @elseif($d->status === 'approved')
+                                        <span class="badge bg-success">Disetujui</span>
+                                    @else
+                                        <span class="badge bg-danger">Ditolak</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if($d->status === 'pending')
+                                        <button class="btn btn-sm btn-success mb-1 w-100"
+                                                onclick="showApproveKoreksi({{ $d->id }}, @js(($d->guru->nama_lengkap ?? $d->nik) . ' - ' . ($d->jadwal->mapel->nama_mapel ?? '')), '{{ date('d/m/Y', strtotime($d->tanggal)) }}')">
+                                            Setujui
+                                        </button>
+                                        <button class="btn btn-sm btn-danger w-100"
+                                                onclick="showRejectKoreksi({{ $d->id }}, @js(($d->guru->nama_lengkap ?? $d->nik) . ' - ' . ($d->jadwal->mapel->nama_mapel ?? '')), '{{ date('d/m/Y', strtotime($d->tanggal)) }}')">
+                                            Tolak
+                                        </button>
+                                    @else
+                                        <small class="text-muted">Oleh: {{ $d->diproses_oleh ?? '-' }}<br>{{ $d->diproses_at?->format('d/m H:i') }}</small>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="8" class="text-center text-muted py-4">Tidak ada data koreksi absen mapel.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer">{{ $koreksi->links('vendor.pagination.bootstrap-5') }}</div>
+            @endif
+
         </div>{{-- end card --}}
     </div>
 </div>
@@ -338,7 +459,7 @@
     <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Setujui Konfirmasi Kehadiran</h5>
+                <h5 class="modal-title" id="approve-title">Setujui Konfirmasi Kehadiran</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form id="formApprove" method="POST">
@@ -362,7 +483,7 @@
     <div class="modal-dialog modal-sm modal-dialog-centered" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title text-danger">Tolak Konfirmasi Kehadiran</h5>
+                <h5 class="modal-title text-danger" id="reject-title">Tolak Konfirmasi Kehadiran</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <form id="formReject" method="POST">
@@ -407,6 +528,19 @@ function showApprove(id, nama, tanggal) {
 function showReject(id, nama, tanggal) {
     document.getElementById('reject-info').innerText = 'Tolak pengajuan ' + nama + ' tanggal ' + tanggal + '?';
     document.getElementById('formReject').action = '/panel/konfirmasikehadiran/' + id + '/reject';
+    document.getElementById('reject-catatan').value = '';
+    new bootstrap.Modal(document.getElementById('modalReject')).show();
+}
+function showApproveKoreksi(id, info, tanggal) {
+    document.getElementById('approve-title').innerText = 'Setujui Koreksi Absen Mapel';
+    document.getElementById('approve-info').innerText = 'Setujui koreksi ' + info + ' tanggal ' + tanggal + '? Mapel akan tercatat hadir.';
+    document.getElementById('formApprove').action = '/panel/koreksiabsen/' + id + '/approve';
+    new bootstrap.Modal(document.getElementById('modalApprove')).show();
+}
+function showRejectKoreksi(id, info, tanggal) {
+    document.getElementById('reject-title').innerText = 'Tolak Koreksi Absen Mapel';
+    document.getElementById('reject-info').innerText = 'Tolak koreksi ' + info + ' tanggal ' + tanggal + '?';
+    document.getElementById('formReject').action = '/panel/koreksiabsen/' + id + '/reject';
     document.getElementById('reject-catatan').value = '';
     new bootstrap.Modal(document.getElementById('modalReject')).show();
 }

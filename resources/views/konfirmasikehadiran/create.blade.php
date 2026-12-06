@@ -23,6 +23,12 @@
     .form-control:disabled { background: #f1f5f9; color: #64748b; }
 
     #loading-cek { display: none; font-size: 11px; color: #94a3b8; margin-top: 5px; }
+
+    .mapel-list { margin-top: 6px; border-top: 1px dashed #86efac; padding-top: 6px; }
+    .mapel-item { display: flex; gap: 8px; font-size: 11px; padding: 2px 0; }
+    .mapel-item .jam { width: 78px; flex-shrink: 0; font-weight: 600; }
+    .mapel-item .nama { flex: 1; min-width: 0; }
+    .mapel-item.sudah { color: #64748b; text-decoration: line-through; }
 </style>
 <div class="appHeader bg-primary text-light">
     <div class="left">
@@ -63,19 +69,20 @@
             @if(!empty($hari_kerja))
             <div style="background:#f0fdf4; border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:11px; color:#166534; border: 1px solid #bbf7d0;">
                 <ion-icon name="calendar-outline" style="vertical-align:middle; margin-right:4px;"></ion-icon>
-                <strong>Hari Kerja Anda:</strong> {{ implode(', ', $hari_kerja) }}
+                <strong>Hari Mengajar Anda:</strong> {{ implode(', ', $hari_kerja) }}
             </div>
             @else
             <div style="background:#fef2f2; border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:11px; color:#991b1b; border: 1px solid #fecaca;">
                 <ion-icon name="warning-outline" style="vertical-align:middle; margin-right:4px;"></ion-icon>
-                Jadwal hari kerja Anda belum dikonfigurasi. Silakan hubungi administrator.
+                Jadwal mengajar Anda belum diatur. Silakan hubungi administrator.
             </div>
             @endif
 
             {{-- Info Description --}}
             <div style="background:#eff6ff; border-radius:8px; padding:10px 12px; margin-bottom:14px; font-size:11px; color:#1e40af; border: 1px solid #bfdbfe;">
                 <ion-icon name="information-circle-outline" style="vertical-align:middle; margin-right:4px;"></ion-icon>
-                Pilih tanggal saat Anda lupa melakukan presensi. Anda dapat mengajukan untuk hari ini atau tanggal sebelumnya yang sesuai dengan jadwal kerja Anda.
+                Pilih tanggal saat Anda mengajar tetapi tidak bisa absen (lupa bawa HP, tidak ada internet, dll). Bila disetujui admin, semua absen mapel pada tanggal tersebut otomatis terisi.
+
             </div>
 
             <form action="/konfirmasikehadiran/store" method="POST" enctype="multipart/form-data" id="frmKonfirmasi">
@@ -99,6 +106,7 @@
                         <ion-icon name="checkmark-circle-outline"></ion-icon> Jadwal Ditemukan
                     </div>
                     <div class="info-row"><span>Hari</span><span id="info-hari" style="font-weight:700;"></span></div>
+                    <div class="mapel-list" id="info-mapel" style="display:none;"></div>
                 </div>
 
                 <div class="info-box error" id="info-tidakada">
@@ -108,7 +116,7 @@
 
                 <div class="info-box error" id="info-sudahabsen">
                     <div class="info-title"><ion-icon name="alert-circle-outline"></ion-icon> Sudah Melakukan Absensi</div>
-                    <div>Anda sudah memiliki data presensi untuk tanggal ini.</div>
+                    <div>Semua mapel pada tanggal ini sudah tercatat hadir, atau Anda sudah memiliki data presensi/izin.</div>
                 </div>
 
                 <div class="info-box warning" id="info-sudahdiajukan">
@@ -209,6 +217,7 @@ $(document).ready(function () {
         $(".info-box").hide();
         $("#form-alasan, #form-bukti, #form-submit").hide();
         $("#kode_jam_kerja, #jam_masuk, #jam_keluar").val('');
+        $("#info-mapel").hide().empty();
     }
 
     function namaHariDari(tanggal) {
@@ -310,6 +319,18 @@ $(document).ready(function () {
                 $("#kode_jam_kerja").val(jk.kode_jam_kerja);
                 $("#jam_masuk").val(jk.jam_masuk);
                 $("#jam_keluar").val(jk.jam_pulang);
+
+                // Guru: tampilkan mapel yang akan terisi hadir bila disetujui
+                if (res.mapel) {
+                    var html = '<div style="font-weight:700; margin-bottom:2px;">Mapel yang akan terisi hadir:</div>';
+                    res.mapel.forEach(function (m) {
+                        html += '<div class="mapel-item' + (m.sudah ? ' sudah' : '') + '">'
+                            + '<span class="jam">' + $('<i>').text(m.jam).html() + '</span>'
+                            + '<span class="nama">' + $('<i>').text(m.mapel + ' · ' + m.kelas).html()
+                            + (m.sudah ? ' (sudah absen)' : '') + '</span></div>';
+                    });
+                    $("#info-mapel").html(html).show();
+                }
 
                 $("#info-jadwal").show();
                 $("#form-alasan, #form-bukti, #form-submit").show();

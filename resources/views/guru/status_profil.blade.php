@@ -344,48 +344,6 @@
         </div>
     @endif
 
-    {{-- ============ Subject Teacher Card ============ --}}
-    <div class="sd-card">
-        <div class="sd-card-body">
-            <div class="sd-subject-header">
-                <div class="sd-subject-left">
-                    <div class="sd-subject-icon">
-                        <ion-icon name="book-outline"></ion-icon>
-                    </div>
-                    <h5 class="sd-subject-title">Guru Mata Pelajaran</h5>
-                </div>
-                <button type="button" class="sd-btn-edit" id="btnToggleEditMapel">
-                    <ion-icon name="create-outline"></ion-icon> Ubah
-                </button>
-            </div>
-
-            {{-- Display --}}
-            <div class="sd-subject-display" id="mapelViewSection">
-                <span class="sd-subject-label">Mata Pelajaran yang Diampu</span>
-                @if($karyawan->jabatan)
-                    <span class="sd-subject-value">{{ $karyawan->jabatan }}</span>
-                @else
-                    <span class="sd-subject-value sd-subject-empty">Belum diatur — ketuk Ubah untuk menambahkan</span>
-                @endif
-            </div>
-
-            {{-- Edit Form --}}
-            <form action="{{ route('guru.status.profil.update-mapel') }}" method="POST" class="sd-form" id="mapelFormSection">
-                @csrf
-                <label class="sd-form-label">Mata Pelajaran yang Diampu</label>
-                <input type="text" class="sd-form-input" id="jabatan" name="jabatan"
-                       value="{{ $karyawan->jabatan }}"
-                       placeholder="cth. Informatika, Desain Web, Mikrotik"
-                       maxlength="100" required>
-                <p class="sd-form-hint">Pisahkan beberapa mata pelajaran dengan tanda koma.</p>
-                <div class="sd-form-actions">
-                    <button type="button" class="sd-btn sd-btn-cancel" id="btnCancelEditMapel">Batal</button>
-                    <button type="submit" class="sd-btn sd-btn-save">Simpan</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
     {{-- ============ Profile Summary Card ============ --}}
     <div class="sd-card">
         <div class="sd-card-body">
@@ -427,15 +385,13 @@
                 <span class="sd-badge sd-badge-green">{{ $totalHariAktif }} Hari / Minggu</span>
             </div>
 
-            {{-- Schedule Config --}}
+            {{-- Total Mapel --}}
             <div class="sd-info-row">
                 <div class="sd-info-left">
-                    <div class="sd-info-icon sd-icon-amber"><ion-icon name="settings-outline"></ion-icon></div>
-                    <span class="sd-info-label">Pengaturan Jadwal</span>
+                    <div class="sd-info-icon sd-icon-amber"><ion-icon name="book-outline"></ion-icon></div>
+                    <span class="sd-info-label">Jadwal Mapel</span>
                 </div>
-                <span class="sd-badge sd-badge-slate">
-                    {{ $source == 'individu' ? 'INDIVIDU' : ($source == 'departemen' ? 'DEPARTEMEN' : 'BELUM DIATUR') }}
-                </span>
+                <span class="sd-badge sd-badge-slate">{{ $totalMapel }} Mapel / Minggu</span>
             </div>
         </div>
     </div>
@@ -445,11 +401,11 @@
         <div class="sd-card-body">
             <div class="sd-section-title">Jadwal Mengajar</div>
 
-            @if ($source == null)
+            @if ($jadwalPerHari->isEmpty())
                 <div class="sd-empty-msg">
                     <ion-icon name="calendar-clear-outline"></ion-icon>
-                    Jadwal belum dikonfigurasi.<br>
-                    <small>Silakan hubungi admin untuk mengatur jadwal.</small>
+                    Jadwal mengajar belum diatur.<br>
+                    <small>Silakan hubungi admin untuk mengatur jadwal mapel.</small>
                 </div>
             @else
                 <div class="sd-table-wrap">
@@ -457,28 +413,34 @@
                         <thead>
                             <tr>
                                 <th style="text-align:left;">Hari</th>
-                                <th>Masuk</th>
-                                <th>Pulang</th>
-                                <th>Status</th>
+                                <th>Jam</th>
+                                <th style="text-align:left;">Mapel / Kelas</th>
                             </tr>
                         </thead>
                         <tbody>
                             @foreach ($hariMengajar as $hari)
-                                @php $jam = $jamKerja[$hari] ?? null; @endphp
-                                <tr>
-                                    <td class="sd-day">{{ $hari }}</td>
-                                    @if($jam)
-                                        <td style="text-align:center;">{{ $jam->jam_masuk }}</td>
-                                        <td style="text-align:center;">{{ $jam->jam_pulang }}</td>
-                                        <td style="text-align:center;">
-                                            <span class="sd-status-active">Aktif</span>
+                                @php $items = $jadwalPerHari->get($hari, collect()); @endphp
+                                @forelse ($items as $j)
+                                    <tr>
+                                        @if ($loop->first)
+                                            <td class="sd-day" rowspan="{{ $items->count() }}" style="vertical-align: top;">{{ $hari }}</td>
+                                        @endif
+                                        <td style="text-align:center; white-space:nowrap;">
+                                            {{ substr($j->jam_mulai, 0, 5) }}-{{ substr($j->jam_selesai, 0, 5) }}
                                         </td>
-                                    @else
-                                        <td colspan="3" style="text-align:center;">
+                                        <td>
+                                            <div style="font-weight:600; color:#1e293b;">{{ $j->mapel->nama_mapel ?? '-' }}</div>
+                                            <div style="font-size:0.7rem; color:#94a3b8;">{{ $j->kelas->nama_kelas ?? $j->kode_kelas }}</div>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td class="sd-day">{{ $hari }}</td>
+                                        <td colspan="2" style="text-align:center;">
                                             <span class="sd-status-off">Tidak Ada Jadwal</span>
                                         </td>
-                                    @endif
-                                </tr>
+                                    </tr>
+                                @endforelse
                             @endforeach
                         </tbody>
                     </table>
@@ -489,27 +451,4 @@
 
 </div>
 
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const btnToggle = document.getElementById('btnToggleEditMapel');
-        const btnCancel = document.getElementById('btnCancelEditMapel');
-        const viewSection = document.getElementById('mapelViewSection');
-        const formSection = document.getElementById('mapelFormSection');
-
-        btnToggle.addEventListener('click', function() {
-            viewSection.style.display = 'none';
-            formSection.classList.add('active');
-            formSection.style.display = 'block';
-            document.getElementById('jabatan').focus();
-            this.style.display = 'none';
-        });
-
-        btnCancel.addEventListener('click', function() {
-            formSection.classList.remove('active');
-            formSection.style.display = 'none';
-            viewSection.style.display = 'block';
-            btnToggle.style.display = '';
-        });
-    });
-</script>
 @endsection

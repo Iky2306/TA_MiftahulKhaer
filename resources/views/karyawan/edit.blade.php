@@ -48,28 +48,6 @@
             <div class="input-icon mb-3">
                 <span class="input-icon-addon">
                     <!-- Download SVG icon from http://tabler-icons.io/i/user -->
-                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-device-analytics"
-                        width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"
-                        fill="none" stroke-linecap="round" stroke-linejoin="round">
-                        <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
-                        <path d="M3 4m0 1a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1z">
-                        </path>
-                        <path d="M7 20l10 0"></path>
-                        <path d="M9 16l0 4"></path>
-                        <path d="M15 16l0 4"></path>
-                        <path d="M8 12l3 -3l2 2l3 -3"></path>
-                    </svg>
-                </span>
-                <input type="text" id="jabatan" maxlength="100"value="{{ $karyawan->jabatan }}" class="form-control"
-                    name="jabatan" placeholder="Guru mapel">
-            </div>
-        </div>
-    </div>
-    <div class="row">
-        <div class="col-12">
-            <div class="input-icon mb-3">
-                <span class="input-icon-addon">
-                    <!-- Download SVG icon from http://tabler-icons.io/i/user -->
                     <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-phone" width="24"
                         height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none"
                         stroke-linecap="round" stroke-linejoin="round">
@@ -133,7 +111,6 @@
     $("#frmEditkaryawan").submit(function() {
         var nik = $("#frmEditkaryawan").find("#nik").val();
         var nama_lengkap = $("#frmEditkaryawan").find("#nama_lengkap").val();
-        var jabatan = $("#frmEditkaryawan").find("#jabatan").val();
         var no_hp = $("#frmEditkaryawan").find("#no_hp").val();
         var kode_dept = $("#frmEditkaryawan").find("#kode_dept").val();
         var kode_cabang = $("#frmEditkaryawan").find("#kode_cabang").val();
@@ -159,17 +136,6 @@
                 confirmButtonText: 'Ok'
             }).then((result) => {
                 $("#nama_lengkap").focus();
-            });
-
-            return false;
-        } else if (jabatan == "") {
-            Swal.fire({
-                title: 'Warning!',
-                text: 'Jabatan Harus Diisi !',
-                icon: 'warning',
-                confirmButtonText: 'Ok'
-            }).then((result) => {
-                $("#jabatan").focus();
             });
 
             return false;

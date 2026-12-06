@@ -5,8 +5,8 @@
 <script src="{{ asset('assets/js/lib/popper.min.js') }}"></script>
 <script src="{{ asset('assets/js/lib/bootstrap.min.js') }}"></script>
 <!-- Ionicons -->
-<script type="module" src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.esm.js"></script>
-<script nomodule src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"></script>
+<script type="module" src="{{ asset('assets/vendor/ionicons/ionicons.esm.js') }}"></script>
+<script nomodule src="{{ asset('assets/vendor/ionicons/ionicons.js') }}"></script>
 <!-- Owl Carousel -->
 <script src="{{ asset('') }}assets/js/plugins/owl-carousel/owl.carousel.min.js"></script>
 <!-- jQuery Circle Progress -->

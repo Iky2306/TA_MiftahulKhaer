@@ -91,36 +91,52 @@ class RankingService
         // Hitung jumlah minggu dalam periode scoring
         $weeksInPeriod = max(1, ceil(Carbon::parse($startDate)->diffInDays(Carbon::parse($endDate)) / 7));
 
-        // Pre-calculate Day Frequencies in Range
-        $dayFreq = [];
+        // Daftar tanggal dalam periode (tanggal => nama hari)
+        $daftarTanggal = [];
         $temp = Carbon::parse($startDate);
         while ($temp->lte($today)) {
-            $indIdx = $this->getDayNameIndo($temp->format('l'));
-            if (!isset($dayFreq[$indIdx])) $dayFreq[$indIdx] = 0;
-            $dayFreq[$indIdx]++;
+            $daftarTanggal[$temp->format('Y-m-d')] = $this->getDayNameIndo($temp->format('l'));
             $temp->addDay();
         }
 
-        // Get Target Teachers (Include all non-PPT departments)
-        $teachers = Karyawan::where('kode_dept', '!=', 'PPT')->get();
+        // Semua guru
+        $teachers = Karyawan::all();
         $niks = $teachers->pluck('nik')->toArray();
 
         if (empty($niks)) return collect();
 
         // Batch Queries
         $todayStr = $today->format('Y-m-d');
-        $attendanceMap = DB::table('presensi')
-            ->select('nik', 
-                DB::raw("SUM(IF(status='h' AND (jam_out IS NOT NULL OR tgl_presensi = '$todayStr'), 1, 0)) as present"),
-                DB::raw("SUM(IF(status='h' AND jam_in IS NOT NULL AND jam_out IS NULL AND tgl_presensi < '$todayStr', 1, 0)) as incomplete"),
-                DB::raw("SUM(IF(status='i', 1, 0)) as izin"),
-                DB::raw("SUM(IF(status='s', 1, 0)) as sakit")
-            )
+
+        // Kehadiran: presensi harian 'h' (data lama) ATAU min. 1 absen mapel (H/K) per tanggal
+        $presensiLama = DB::table('presensi')
+            ->select('nik', 'tgl_presensi', 'jam_in', 'jam_out')
             ->whereIn('nik', $niks)
             ->whereBetween('tgl_presensi', [$startDate, $endDate])
-            ->groupBy('nik')
+            ->where('status', 'h')
             ->get()
-            ->keyBy('nik');
+            ->groupBy('nik');
+        $tanggalAbsenMapel = DB::table('presensi_mapel')
+            ->select('nik', 'tanggal')
+            ->whereIn('nik', $niks)
+            ->whereBetween('tanggal', [$startDate, $endDate])
+            ->whereIn('status', \App\Models\PresensiMapel::STATUS_HADIR)
+            ->distinct()
+            ->get()
+            ->groupBy('nik');
+
+        // Jadwal mapel aktif (hari & tanggal dibuat) dan tanggal mulai absensi per mapel tiap guru
+        $jadwalMapel = DB::table('jadwal_mengajar')
+            ->selectRaw('nik, hari, DATE(created_at) as mulai')
+            ->whereIn('nik', $niks)
+            ->where('aktif', 1)
+            ->get()
+            ->groupBy('nik');
+        $mulaiMapel = DB::table('jadwal_mengajar')
+            ->selectRaw('nik, DATE(MIN(created_at)) as mulai')
+            ->whereIn('nik', $niks)
+            ->groupBy('nik')
+            ->pluck('mulai', 'nik');
 
         $journalMap = DB::table('jurnal_mengajar')
             ->select('nik', 
@@ -161,9 +177,19 @@ class RankingService
         // Calculate Scores
         $leaderboard = collect();
         foreach ($teachers as $teacher) {
-            $attRecord = $attendanceMap->get($teacher->nik);
-            $attPresent = $attRecord->present ?? 0;
-            $attIncomplete = $attRecord->incomplete ?? 0;
+            $hariMapel = $tanggalAbsenMapel->get($teacher->nik, collect())->pluck('tanggal')->all();
+            $hariLengkap = [];   // presensi harian lengkap (atau hari ini)
+            $hariTakLengkap = []; // lupa absen pulang
+            foreach ($presensiLama->get($teacher->nik, collect()) as $p) {
+                if ($p->jam_out !== null || $p->tgl_presensi === $todayStr) {
+                    $hariLengkap[] = $p->tgl_presensi;
+                } elseif ($p->jam_in !== null && $p->tgl_presensi < $todayStr) {
+                    $hariTakLengkap[] = $p->tgl_presensi;
+                }
+            }
+            $attPresent = count(array_unique(array_merge($hariLengkap, $hariMapel)));
+            // Penalti lupa absen pulang tidak berlaku bila hari itu sudah hadir lewat absen mapel
+            $attIncomplete = count(array_diff(array_unique($hariTakLengkap), $hariMapel));
             
             $jrnRecord = $journalMap->get($teacher->nik);
             $jrnDays = $jrnRecord->journal_days ?? 0;
@@ -186,14 +212,20 @@ class RankingService
             $teacherIndSchedules = $individualSchedules->get($teacher->nik, collect());
             $teacherDeptSchedule = $deptSchedules->get($teacher->kode_dept . $teacher->kode_cabang);
 
-            foreach ($dayFreq as $hari => $count) {
+            $mulai = $mulaiMapel->get($teacher->nik);
+            $teacherJadwalMapel = $jadwalMapel->get($teacher->nik, collect());
+
+            foreach ($daftarTanggal as $tanggal => $hari) {
                 $isWork = false;
-                if ($teacherIndSchedules->isNotEmpty()) {
+                if ($mulai && $tanggal >= $mulai) {
+                    // Sejak absensi per mapel: hari mengajar = ada jadwal mapel yang berlaku
+                    $isWork = $teacherJadwalMapel->contains(fn ($j) => $j->hari === $hari && $j->mulai <= $tanggal);
+                } elseif ($teacherIndSchedules->isNotEmpty()) {
                     $isWork = $teacherIndSchedules->where('hari', $hari)->whereNotNull('kode_jam_kerja')->isNotEmpty();
                 } elseif ($teacherDeptSchedule) {
                     $isWork = $teacherDeptSchedule->where('hari', $hari)->whereNotNull('kode_jam_kerja')->isNotEmpty();
                 }
-                if ($isWork) $expectedDays += $count;
+                if ($isWork) $expectedDays++;
             }
 
             $effectiveExpected = $expectedDays > 0 ? $expectedDays : max($attPresent, 1);
@@ -334,179 +366,6 @@ class RankingService
 
         return [
             'topTeachers'    => $topTeachers,
-            'userRank'       => $userRank,
-            'isPeriodActive' => $config['isPeriodActive'] ?? true,
-            'periodMessage'  => $config['message'] ?? '',
-        ];
-    }
-
-
-    /**
-     * Compute the full Piket (PPT) leaderboard
-     * Score = Attendance Efficiency (50%) + Monitoring WA Efficiency (50%)
-     * Attendance: only counts days with BOTH jam_in AND jam_out
-     * Monitoring: counts successful WA sends from piket_wa_log
-     */
-    private function computePiketLeaderboard()
-    {
-        $today = Carbon::now();
-        $config = $this->getLeaderboardConfig();
-
-        $startDate = $config['startDate'];
-        $endDate = $config['endDate'];
-
-        // 2. Count total weekdays (Mon-Sat) in range — diratakan untuk semua PPT
-        $totalWorkDays = 0;
-        $temp = Carbon::parse($startDate);
-        while ($temp->lte($today)) {
-            if ($temp->dayOfWeek >= 1 && $temp->dayOfWeek <= 6) { // Mon=1 to Sat=6
-                $totalWorkDays++;
-            }
-            $temp->addDay();
-        }
-
-        // 3. Get PPT employees
-        $piketStaff = Karyawan::where('kode_dept', 'PPT')->get();
-        $niks = $piketStaff->pluck('nik')->toArray();
-
-        if (empty($niks)) return collect();
-
-        // 4. Batch query: attendance
-        $todayStr = $today->format('Y-m-d');
-        $attendanceMap = DB::table('presensi')
-            ->select('nik',
-                DB::raw("SUM(IF(status='h' AND (jam_out IS NOT NULL OR tgl_presensi = '$todayStr'), 1, 0)) as present"),
-                DB::raw("SUM(IF(status='h' AND jam_in IS NOT NULL AND jam_out IS NULL AND tgl_presensi < '$todayStr', 1, 0)) as incomplete")
-            )
-            ->whereIn('nik', $niks)
-            ->whereBetween('tgl_presensi', [$startDate, $endDate])
-            ->groupBy('nik')
-            ->get()
-            ->keyBy('nik');
-
-        // 5. Batch query: monitoring WA activity (successful sends only)
-        $waMap = DB::table('piket_wa_log')
-            ->select('nik_piket', DB::raw("COUNT(*) as total"))
-            ->whereIn('nik_piket', $niks)
-            ->whereBetween('tanggal', [$startDate, $endDate])
-            ->groupBy('nik_piket')
-            ->get()
-            ->keyBy('nik_piket');
-
-        // 6. Calculate scores
-        $leaderboard = collect();
-        foreach ($piketStaff as $staff) {
-            $attRecord = $attendanceMap->get($staff->nik);
-            $attPresent = $attRecord->present ?? 0;
-            $attIncomplete = $attRecord->incomplete ?? 0;
-
-            $waRecord = $waMap->get($staff->nik);
-            $waTotal = $waRecord->total ?? 0;
-
-            $effectiveExpected = $totalWorkDays > 0 ? $totalWorkDays : max($attPresent, 1);
-            
-            $netPresent = max(0, $attPresent - ($attIncomplete * 0.5));
-            $attEff = $effectiveExpected > 0 ? ($netPresent / $effectiveExpected) * 100 : 0;
-            $monEff = $effectiveExpected > 0 ? min(100, ($waTotal / $effectiveExpected) * 100) : 0;
-
-            $baseScore = ($attEff * 0.5) + ($monEff * 0.5);
-
-            // Micro-bonus desimal berbasis tie-breaker (agar skor piket tidak 50 kembar tanpa mengubah urutan peringkat)
-            $tieBreakerBonus = ($attEff * 0.001)
-                + ($attPresent * 0.01)
-                + ($waTotal * 0.01)
-                - ($attIncomplete * 0.005);
-
-            $finalScore = $baseScore + max(0, $tieBreakerBonus);
-
-            if ($attPresent > 0 || $waTotal > 0 || $attIncomplete > 0) {
-                $leaderboard->push([
-                    'nik' => $staff->nik,
-                    'nama_lengkap' => $staff->nama_lengkap,
-                    'foto' => $staff->foto,
-                    'score' => round($finalScore, 2),
-                    'stats' => [
-                        'attendance_efficiency' => round($attEff, 2),
-                        'monitoring_efficiency' => round($monEff, 2),
-                        'actual_days_present'   => $attPresent,
-                        'incomplete_count'      => $attIncomplete,
-                        'wa_count'              => $waTotal,
-                        'expected_days'         => $totalWorkDays
-                    ]
-                ]);
-            }
-        }
-
-        return $leaderboard->sort(function($a, $b) {
-            // 1. Total Skor Utama (Tertinggi)
-            if ($b['score'] != $a['score']) {
-                return $b['score'] <=> $a['score'];
-            }
-            // 2. Efisiensi Kehadiran Presensi (Tertinggi)
-            if ($b['stats']['attendance_efficiency'] != $a['stats']['attendance_efficiency']) {
-                return $b['stats']['attendance_efficiency'] <=> $a['stats']['attendance_efficiency'];
-            }
-            // 3. Jumlah Hari Kehadiran Fisik Nyata (Tertinggi)
-            if ($b['stats']['actual_days_present'] != $a['stats']['actual_days_present']) {
-                return $b['stats']['actual_days_present'] <=> $a['stats']['actual_days_present'];
-            }
-            // 4. Jumlah Monitoring WA (Tertinggi)
-            if ($b['stats']['wa_count'] != $a['stats']['wa_count']) {
-                return $b['stats']['wa_count'] <=> $a['stats']['wa_count'];
-            }
-            // 5. Penalti Lupa Absen Pulang (Terendah / Paling Sedikit)
-            if ($a['stats']['incomplete_count'] != $b['stats']['incomplete_count']) {
-                return $a['stats']['incomplete_count'] <=> $b['stats']['incomplete_count'];
-            }
-            return 0;
-        })->values();
-    }
-
-    /**
-     * Public method for Top Piket
-     */
-    public function getTopPiket($limit = 10)
-    {
-        return $this->computePiketLeaderboard()->take($limit);
-    }
-
-    /**
-     * Get Top Piket AND current user's specific rank
-     */
-    public function getPiketLeaderboardWithUserRank($userNik, $limit = 10)
-    {
-        $fullList = $this->computePiketLeaderboard();
-        
-        $topPiket = $fullList->take($limit);
-        
-        $userRank = null;
-        foreach ($fullList as $index => $item) {
-            if ($item['nik'] == $userNik) {
-                $userRank = $item;
-                $userRank['rank'] = $index + 1;
-                break;
-            }
-        }
-        
-        if (!$userRank) {
-            $userRank = [
-                'nik' => $userNik,
-                'score' => 0,
-                'rank' => '?',
-                'stats' => [
-                    'attendance_efficiency' => 0,
-                    'monitoring_efficiency' => 0,
-                    'actual_days_present' => 0,
-                    'wa_count' => 0,
-                    'expected_days' => 0
-                ]
-            ];
-        }
-
-        $config = $this->getLeaderboardConfig();
-
-        return [
-            'topPiket'       => $topPiket,
             'userRank'       => $userRank,
             'isPeriodActive' => $config['isPeriodActive'] ?? true,
             'periodMessage'  => $config['message'] ?? '',

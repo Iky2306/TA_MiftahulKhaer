@@ -13,23 +13,14 @@
         </div>
     </a>
 
-    @if (Auth::guard('karyawan')->user()->status_jam_kerja == 1)
-        <a href="/presensi/null/create" class="item ">
-            <div class="col">
-                <div class="action-button large">
-                    <ion-icon name="camera-outline"></ion-icon>
-                </div>
+    {{-- Absensi per mapel lewat Jadwal Mengajar --}}
+    <a href="/jadwalsaya" class="item ">
+        <div class="col">
+            <div class="action-button large">
+                <ion-icon name="camera-outline"></ion-icon>
             </div>
-        </a>
-    @else
-        <a href="/presensi/pilihjamkerja" class="item ">
-            <div class=     "col">
-                <div class="action-button large">
-                    <ion-icon name="camera-outline"></ion-icon>
-                </div>
-            </div>
-        </a>
-    @endif
+        </div>
+    </a>
 
     <a href="/pengajuan" class="item {{ request()->is('pengajuan') || request()->is('presensi/izin') || request()->is('izinabsen') || request()->is('izincuti') || request()->is('izinsakit') ? 'active' : '' }}">
         <div class="col">

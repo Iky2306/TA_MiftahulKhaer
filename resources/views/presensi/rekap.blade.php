@@ -22,7 +22,7 @@
                         <div class="card-body">
                             <form action="/presensi/cetakrekap" target="_blank" method="POST">
                                 @csrf
-                                @if(Auth::guard('user')->user()?->hasRole('administrator'))
+                                @if(Auth::guard('user')->user()?->hasAnyRole(['administrator', 'kepsek']))
                                     <div class="row mt-1">
                                         <div class="col-12">
                                             <div class="form-group">
@@ -72,7 +72,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                @if(Auth::guard('user')->user()?->hasRole('administrator'))
+                                @if(Auth::guard('user')->user()?->hasAnyRole(['administrator', 'kepsek']))
                                     <div class="row mt-2">
                                         <div class="col-12">
                                             <div class="form-group">

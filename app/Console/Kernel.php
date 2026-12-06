@@ -16,6 +16,8 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         $schedule->command('send:daily-recap')->dailyAt('17:00');
+        // Catat Alpa untuk mapel yang selesai tanpa absen (hari ini & kemarin)
+        $schedule->command('absen:tandai-alpa')->dailyAt('23:30')->withoutOverlapping();
     }
 
     /**

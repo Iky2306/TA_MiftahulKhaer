@@ -20,6 +20,7 @@ use App\Http\Controllers\WaliKelasController;
 use App\Http\Controllers\MasterKelasController;
 use App\Http\Controllers\MasterSiswaController;
 use App\Http\Controllers\PayrollController;
+use App\Http\Controllers\JadwalMengajarController;
 // use App\Http\Controllers\FakeGPSController;
 use App\Models\Karyawan;
 use App\Models\User;
@@ -30,7 +31,6 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use App\Http\Controllers\LaporanController;
 
-
 // Route::resource('Fakegps', FakeGPSController::class); 
 Route::middleware(['guest:karyawan'])->group(function () {
     Route::get('/', function () {
@@ -39,7 +39,6 @@ Route::middleware(['guest:karyawan'])->group(function () {
 
     Route::post('/proseslogin', [AuthController::class, 'proseslogin']);
 });
-
 
 Route::middleware(['guest:user'])->group(function () {
     Route::get('/panel', function () {
@@ -54,12 +53,12 @@ Route::middleware(['auth:karyawan'])->group(function () {
     Route::get('/proseslogout', [AuthController::class, 'proseslogout']);
     Route::post('/ai/chat/send', [\App\Http\Controllers\AiChatController::class, 'send']);
 
-    //Presensi
-    Route::get('/presensi/{kode_jam_kerja}/create', [PresensiController::class, 'create']);
-    Route::get('/presensi/pilihjamkerja', [PresensiController::class, 'pilihjamkerja']);
-    Route::post('/presensi/store', [PresensiController::class, 'store']);
-    Route::get('/presensi/scanqr', [PresensiController::class, 'scanqr']);
-    Route::post('/presensi/storeqr', [PresensiController::class, 'storeqr']);
+    // Jadwal Mengajar & Absensi per Mapel (Guru)
+    Route::get('/jadwalsaya', [\App\Http\Controllers\JadwalSayaController::class, 'index']);
+    Route::get('/jadwalsaya/{id}/absen', [\App\Http\Controllers\JadwalSayaController::class, 'absen']);
+    Route::post('/jadwalsaya/{id}/store', [\App\Http\Controllers\JadwalSayaController::class, 'store']);
+    Route::get('/jadwalsaya/{id}/koreksi', [\App\Http\Controllers\JadwalSayaController::class, 'koreksi']);
+    Route::post('/jadwalsaya/{id}/koreksi', [\App\Http\Controllers\JadwalSayaController::class, 'storeKoreksi']);
     //Edit Profile
     Route::get('/editprofile', [PresensiController::class, 'editprofile']);
     Route::post('/presensi/{nik}/updateprofile', [PresensiController::class, 'updateprofile']);
@@ -83,7 +82,6 @@ Route::middleware(['auth:karyawan'])->group(function () {
     Route::get('/presensi/buatizin', [PresensiController::class, 'buatizin']);
     Route::post('/presensi/storeizin', [PresensiController::class, 'storeizin']);
     Route::post('/presensi/cekpengajuanizin', [PresensiController::class, 'cekpengajuanizin']);
-
 
     //Izin Absen
 
@@ -143,14 +141,7 @@ Route::middleware(['auth:karyawan'])->group(function () {
 
     // Status Profil Guru
     Route::get('/guru/status-profil', [GuruController::class, 'statusProfil'])->name('guru.status.profil');
-    Route::post('/guru/status-profil/update-mapel', [GuruController::class, 'updateMapel'])->name('guru.status.profil.update-mapel');
-
-    // ==================== PETUGAS PIKET ====================
-    Route::get('/piket/monitoring', [App\Http\Controllers\PiketController::class, 'monitoring'])->name('piket.monitoring');
-    Route::get('/piket/monitoring-data', [App\Http\Controllers\PiketController::class, 'monitoringData'])->name('piket.monitoring.data');
-    Route::post('/piket/kirim-wa', [App\Http\Controllers\PiketController::class, 'kirimWaReminder'])->name('piket.kirim_wa');
 });
-
 
 // Public Quick Approval WA Routes
 Route::get('/quick-approve/izin/{token}', [PresensiController::class, 'confirmQuickApproveIzin']);
@@ -158,18 +149,48 @@ Route::post('/quick-approve/izin/{token}', [PresensiController::class, 'quickApp
 Route::get('/quick-approve/kehadiran/{token}', [PresensiController::class, 'confirmQuickApproveKehadiran']);
 Route::post('/quick-approve/kehadiran/{token}', [PresensiController::class, 'quickApproveKehadiran']);
 
-
-//Route Yang Bisa di AKses Oleh Administrator dan Staff
-Route::group(['middleware' => ['auth:user', 'role:administrator|staff,user']], function () {
+//Route yang bisa diakses Administrator, Staff dan Kepala Sekolah
+Route::group(['middleware' => ['auth:user', 'role:administrator|staff|kepsek,user']], function () {
     Route::get('/proseslogoutadmin', [AuthController::class, 'proseslogoutadmin']);
     Route::get('/panel/dashboardadmin', [DashboardController::class, 'dashboardadmin']);
-
-    //Presensi
     Route::get('/presensi/laporan', [PresensiController::class, 'laporan']);
     Route::match(['get', 'post'], '/presensi/cetaklaporan', [PresensiController::class, 'cetaklaporan']);
     Route::get('/presensi/rekap', [PresensiController::class, 'rekap']);
     Route::match(['get', 'post'], '/presensi/cetakrekap', [PresensiController::class, 'cetakrekap']);
+    Route::get('/pengumuman', [\App\Http\Controllers\PengumumanController::class, 'index']);
+    Route::post('/pengumuman/store', [\App\Http\Controllers\PengumumanController::class, 'store']);
+    Route::post('/pengumuman/edit', [\App\Http\Controllers\PengumumanController::class, 'edit']);
+    Route::post('/pengumuman/{id}/update', [\App\Http\Controllers\PengumumanController::class, 'update']);
+    Route::post('/pengumuman/{id}/delete', [\App\Http\Controllers\PengumumanController::class, 'delete']);
+    Route::get('/pengumuman/{id}/setstatus', [\App\Http\Controllers\PengumumanController::class, 'setstatus']);
+    Route::get('/panel/gantipassword', [UserController::class, 'gantiPasswordForm'])->name('admin.ganti_password');
+    Route::post('/panel/gantipassword', [UserController::class, 'updatePassword'])->name('admin.update_password');
+});
 
+//Route monitoring & persetujuan: Administrator dan Kepala Sekolah
+Route::group(['middleware' => ['auth:user', 'role:administrator|kepsek,user']], function () {
+    Route::get('/presensi/monitoring', [PresensiController::class, 'monitoring']);
+    Route::get('/presensi/izinsakit', [PresensiController::class, 'izinsakit']);
+    Route::post('/presensi/monitoring/mapel', [\App\Http\Controllers\MonitoringAbsenMapelController::class, 'data']);
+    Route::post('/presensi/monitoring/mapel/koreksi/{id}/approve', [\App\Http\Controllers\MonitoringAbsenMapelController::class, 'approveKoreksi']);
+    Route::post('/presensi/monitoring/mapel/koreksi/{id}/reject', [\App\Http\Controllers\MonitoringAbsenMapelController::class, 'rejectKoreksi']);
+    Route::get('/panel/monitoringkelas', [MasterKelasController::class, 'monitoring']);
+    Route::redirect('/panel/koreksiabsen', '/presensi/izinsakit?tab=koreksi'); // halaman lama, kini tab di Monitoring Pengajuan
+    Route::post('/panel/koreksiabsen/{id}/approve', [\App\Http\Controllers\KoreksiAbsenController::class, 'approve']);
+    Route::post('/panel/koreksiabsen/{id}/reject', [\App\Http\Controllers\KoreksiAbsenController::class, 'reject']);
+    Route::get('/panel/jurnal/laporan', [PresensiController::class, 'laporanjurnal'])->name('jurnal.laporan');
+    Route::post('/panel/jurnal/cetaklaporan', [PresensiController::class, 'cetaklaporanjurnal'])->name('jurnal.cetaklaporan');
+    Route::get('/panel/konfirmasikehadiran', [KonfirmasiKehadiranController::class, 'adminIndex']);
+    Route::post('/panel/konfirmasikehadiran/{id}/approve', [KonfirmasiKehadiranController::class, 'approve']);
+    Route::post('/panel/konfirmasikehadiran/{id}/reject', [KonfirmasiKehadiranController::class, 'reject']);
+    Route::post('/presensi/approveizinsakit', [PresensiController::class, 'approveizinsakit']);
+    Route::get('/presensi/{kode_izin}/batalkanizinsakit', [PresensiController::class, 'batalkanizinsakit']);
+});
+
+//Route Yang Bisa di AKses Oleh Administrator dan Staff
+Route::group(['middleware' => ['auth:user', 'role:administrator|staff,user']], function () {
+
+    //Presensi
 
     /** ==================== PAYROLL GURU ==================== **/
     Route::prefix('payroll/guru')->name('payroll.guru.')->group(function () {
@@ -213,17 +234,8 @@ Route::group(['middleware' => ['auth:user', 'role:administrator|staff,user']], f
     Route::post('/payroll/rekapbulanan', [PayrollController::class, 'rekapBulanan'])->name('payroll.rekapbulanan');
 
     //Pengumuman
-    Route::get('/pengumuman', [\App\Http\Controllers\PengumumanController::class, 'index']);
-    Route::post('/pengumuman/store', [\App\Http\Controllers\PengumumanController::class, 'store']);
-    Route::post('/pengumuman/edit', [\App\Http\Controllers\PengumumanController::class, 'edit']);
-    Route::post('/pengumuman/{id}/update', [\App\Http\Controllers\PengumumanController::class, 'update']);
-    Route::post('/pengumuman/{id}/delete', [\App\Http\Controllers\PengumumanController::class, 'delete']);
-    Route::get('/pengumuman/{id}/setstatus', [\App\Http\Controllers\PengumumanController::class, 'setstatus']);
     // Ganti Password Admin/Staff
-    Route::get('/panel/gantipassword', [UserController::class, 'gantiPasswordForm'])->name('admin.ganti_password');
-    Route::post('/panel/gantipassword', [UserController::class, 'updatePassword'])->name('admin.update_password');
 });
-
 
 //ROute yang Hanya bisa di akses oleh Administrator
 Route::group(['middleware' => ['auth:user', 'role:administrator,user']], function () {
@@ -237,26 +249,14 @@ Route::group(['middleware' => ['auth:user', 'role:administrator,user']], functio
     Route::post('/karyawan/{nik}/update', [KaryawanController::class, 'update']);
     Route::post('/karyawan/{nik}/delete', [KaryawanController::class, 'delete']);
     Route::get('/karyawan/{nik}/lockandunlocklocation', [KaryawanController::class, 'lockandunlocklocation']);
-    Route::get('/karyawan/{nik}/lockandunlockjamkerja', [KaryawanController::class, 'lockandunlockjamkerja']);
     Route::get('/karyawan/{nik}/lockandunlockfaceid', [KaryawanController::class, 'lockandunlockfaceid']);
 
-    //Konfigruasi Jam Kerja
-    Route::get('/konfigurasi/{nik}/setjamkerja', [KonfigurasiController::class, 'setjamkerja']);
-    Route::post('/konfigurasi/storesetjamkerja', [KonfigurasiController::class, 'storesetjamkerja']);
-    Route::post('/konfigurasi/updatesetjamkerja', [KonfigurasiController::class, 'updatesetjamkerja']);
-    Route::post('/konfigurasi/storesetjamkerjabydate', [KonfigurasiController::class, 'storesetjamkerjabydate']);
-    Route::get('/konfigurasi/{nik}/{bulan}/{tahun}/getjamkerjabydate', [KonfigurasiController::class, 'getjamkerjabydate']);
-    Route::post('/konfigurasi/deletejamkerjabydate', [KonfigurasiController::class, 'deletejamkerjabydate']);
-
     //Presensi Monitoring
-    Route::get('/presensi/monitoring', [PresensiController::class, 'monitoring']);
-    Route::post('/getpresensi', [PresensiController::class, 'getpresensi']);
-    Route::post('/tampilkanpeta', [PresensiController::class, 'tampilkanpeta']);
-    Route::get('/presensi/izinsakit', [PresensiController::class, 'izinsakit']);
 
-    Route::post('/koreksipresensi', [PresensiController::class, 'koreksipresensi']);
-    Route::post('/storekoreksipresensi', [PresensiController::class, 'storekoreksipresensi']);
-    
+    // Monitoring absensi guru per mapel
+    Route::post('/presensi/monitoring/mapel/hadir', [\App\Http\Controllers\MonitoringAbsenMapelController::class, 'tandaiHadir']);
+    Route::post('/presensi/monitoring/mapel/batal', [\App\Http\Controllers\MonitoringAbsenMapelController::class, 'batalkan']);
+
     // Master Kelas & Jurnal
     Route::get('/panel/masterkelas', [MasterKelasController::class, 'index']);
     Route::get('/panel/masterkelas/generate-code', [MasterKelasController::class, 'generateCode']);
@@ -271,7 +271,21 @@ Route::group(['middleware' => ['auth:user', 'role:administrator,user']], functio
     Route::get('/panel/masterkelas/{kode_kelas}/preview-qr', [MasterKelasController::class, 'showQrPreview']);
     
     // Monitoring Kelas
-    Route::get('/panel/monitoringkelas', [MasterKelasController::class, 'monitoring']);
+
+    // Jam Pelajaran & Jadwal Mengajar (absensi per mapel)
+    Route::get('/panel/jampelajaran', [JadwalMengajarController::class, 'jamPelajaran']);
+    Route::post('/panel/jampelajaran/store', [JadwalMengajarController::class, 'storeJamPelajaran']);
+    Route::post('/panel/jampelajaran/{id}/update', [JadwalMengajarController::class, 'updateJamPelajaran']);
+    Route::post('/panel/jampelajaran/{id}/delete', [JadwalMengajarController::class, 'deleteJamPelajaran']);
+    Route::get('/panel/jampelajaran/by-kelas/{kode_kelas}', [JadwalMengajarController::class, 'getJamPelajaranByKelas']);
+    Route::get('/panel/jadwalmengajar', [JadwalMengajarController::class, 'index']);
+    Route::get('/panel/jadwalmengajar/mapel/{kode_kelas}', [JadwalMengajarController::class, 'getMapelByKelas']);
+    Route::post('/panel/jadwalmengajar/store', [JadwalMengajarController::class, 'store']);
+    Route::post('/panel/jadwalmengajar/{id}/update', [JadwalMengajarController::class, 'update']);
+    Route::post('/panel/jadwalmengajar/{id}/toggle', [JadwalMengajarController::class, 'toggleAktif']);
+    Route::post('/panel/jadwalmengajar/{id}/delete', [JadwalMengajarController::class, 'delete']);
+
+    // Koreksi Absen Mapel (guru lupa absen) - persetujuan admin
 
     // Master Siswa
     Route::get('/panel/mastersiswa', [MasterSiswaController::class, 'index']);
@@ -287,19 +301,10 @@ Route::group(['middleware' => ['auth:user', 'role:administrator,user']], functio
     Route::post('/panel/mastersiswa/import', [MasterSiswaController::class, 'import']);
 
     // Laporan Jurnal (Administrator)
-    Route::get('/panel/jurnal/laporan', [PresensiController::class, 'laporanjurnal'])->name('jurnal.laporan');
-    Route::post('/panel/jurnal/cetaklaporan', [PresensiController::class, 'cetaklaporanjurnal'])->name('jurnal.cetaklaporan');
 
     // Konfirmasi Kehadiran (Admin)
-    Route::get('/panel/konfirmasikehadiran', [KonfirmasiKehadiranController::class, 'adminIndex']);
-    Route::post('/panel/konfirmasikehadiran/{id}/approve', [KonfirmasiKehadiranController::class, 'approve']);
-    Route::post('/panel/konfirmasikehadiran/{id}/reject', [KonfirmasiKehadiranController::class, 'reject']);
 
     //Presensi
-
-    Route::post('/presensi/approveizinsakit', [PresensiController::class, 'approveizinsakit']);
-    Route::get('/presensi/{kode_izin}/batalkanizinsakit', [PresensiController::class, 'batalkanizinsakit']);
-
 
     //Cabang
     Route::get('/cabang', [CabangController::class, 'index']);
@@ -312,22 +317,6 @@ Route::group(['middleware' => ['auth:user', 'role:administrator,user']], functio
 
     Route::get('/konfigurasi/lokasikantor', [KonfigurasiController::class, 'lokasikantor']);
     Route::post('/konfigurasi/updatelokasikantor', [KonfigurasiController::class, 'updatelokasikantor']);
-
-    Route::get('/konfigurasi/jamkerja', [KonfigurasiController::class, 'jamkerja']);
-    Route::post('/konfigurasi/storejamkerja', [KonfigurasiController::class, 'storejamkerja']);
-    Route::post('/konfigurasi/editjamkerja', [KonfigurasiController::class, 'editjamkerja']);
-    Route::post('/konfigurasi/updatejamkerja', [KonfigurasiController::class, 'updatejamkerja']);
-
-    Route::post('/konfigurasi/jamkerja/{kode_jam_kerja}/delete', [KonfigurasiController::class, 'deletejamkerja']);
-
-
-    Route::get('/konfigurasi/jamkerjadept', [KonfigurasiController::class, 'jamkerjadept']);
-    Route::get('/konfigurasi/jamkerjadept/create', [KonfigurasiController::class, 'createjamkerjadept']);
-    Route::post('/konfigurasi/jamkerjadept/store', [KonfigurasiController::class, 'storejamkerjadept']);
-    Route::get('/konfigurasi/jamkerjadept/{kode_jk_dept}/edit', [KonfigurasiController::class, 'editjamkerjadept']);
-    Route::post('/konfigurasi/jamkerjadept/{kode_jk_dept}/update', [KonfigurasiController::class, 'updatejamkerjadept']);
-    Route::get('/konfigurasi/jamkerjadept/{kode_jk_dept}/show', [KonfigurasiController::class, 'showjamkerjadept']);
-    Route::get('/konfigurasi/jamkerjadept/{kode_jk_dept}/delete', [KonfigurasiController::class, 'deletejamkerjadept']);
 
     // Konfigurasi Tema Dashboard & Leaderboard
     Route::get('/konfigurasi/temadashboard', [KonfigurasiController::class, 'temaDashboard']);
@@ -343,7 +332,6 @@ Route::group(['middleware' => ['auth:user', 'role:administrator,user']], functio
     Route::post('/konfigurasi/admins/edit', [UserController::class, 'edit']);
     Route::post('/konfigurasi/admins/{id_user}/update', [UserController::class, 'update']);
     Route::post('/konfigurasi/admins/{id_user}/delete', [UserController::class, 'delete']);
-
 
     //Harilibur
 
@@ -368,7 +356,6 @@ Route::group(['middleware' => ['auth:user', 'role:administrator,user']], functio
     Route::post('/cuti/{kode_cuti}/delete', [CutiController::class, 'delete']);
 });
 
-
 Route::get('/createrolepermission', function () {
 
     try {
@@ -381,7 +368,6 @@ Route::get('/createrolepermission', function () {
     }
 });
 
-
 Route::get('/give-user-role', function () {
     try {
         $user = User::findorfail(1);
@@ -393,7 +379,6 @@ Route::get('/give-user-role', function () {
     }
 });
 
-
 Route::get('/give-role-permission', function () {
     try {
         $role = Role::findorfail(1);
@@ -404,10 +389,8 @@ Route::get('/give-role-permission', function () {
         echo "Error";
     }
 });
-Route::get('/guru/jadwal-mengajar', [GuruController::class, 'jadwalMengajar'])->name('guru.jadwal.mengajar');
 Route::middleware(['auth:karyawan'])->group(function() {
     Route::get('/laporanguru', [LaporanController::class, 'index'])->name('laporan.guru');
     Route::post('/laporanguru/cetak', [LaporanController::class, 'cetak'])->name('laporan.guru.cetak');
 });
-
 
