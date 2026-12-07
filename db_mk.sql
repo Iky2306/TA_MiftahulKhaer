@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Oct 31, 2026 at 03:54 PM
+-- Generation Time: Dec 07, 2026 at 02:20 PM
 -- Server version: 8.0.30
 -- PHP Version: 8.1.10
 
@@ -29,13 +29,13 @@ SET time_zone = "+00:00";
 
 CREATE TABLE `admins` (
   `id` bigint UNSIGNED NOT NULL,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `email_verified_at` timestamp NULL DEFAULT NULL,
-  `password` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `kode_dept` char(3) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `kode_cabang` char(3) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `remember_token` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `password` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kode_dept` char(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `kode_cabang` char(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `remember_token` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
@@ -46,7 +46,8 @@ CREATE TABLE `admins` (
 
 INSERT INTO `admins` (`id`, `name`, `email`, `email_verified_at`, `password`, `kode_dept`, `kode_cabang`, `remember_token`, `created_at`, `updated_at`) VALUES
 (22, 'Miftahul Khaer', 'admin@miftahulkhaer.sch.id', NULL, '$2y$10$WvxpG7wUJp2tN8Axd9x0a.jpQkR/Ufs7tZ6Hzqdm4BV8BeyC7q/EK', 'ADM', 'PST', NULL, '2025-06-25 10:27:19', '2026-08-02 13:18:12'),
-(36, 'Staff Pusat', 'staffpst@miftahulkhaer.sch.id', NULL, '$2y$10$ptu/08vuME4hnmKptwRISeQTrf2t3O3yQ/rahg1Z4DIoVkempkV.6', NULL, 'PST', NULL, '2026-02-17 16:14:22', '2026-02-17 16:14:22');
+(36, 'Staff Pusat', 'staffpst@miftahulkhaer.sch.id', NULL, '$2y$10$ptu/08vuME4hnmKptwRISeQTrf2t3O3yQ/rahg1Z4DIoVkempkV.6', NULL, 'PST', NULL, '2026-02-17 16:14:22', '2026-02-17 16:14:22'),
+(39, 'Kepala Sekolah', 'kepsek@miftahulkhaer.sch.id', NULL, '$2y$10$HBAsZONtoTZ./9KX4tnVNeekdzhHghaE5DVXvMkj0XuTqItOQuGNq', NULL, NULL, NULL, '2026-12-06 12:24:01', '2026-12-06 12:24:01');
 
 -- --------------------------------------------------------
 
@@ -76,9 +77,9 @@ INSERT INTO `cabang` (`kode_cabang`, `nama_cabang`, `lokasi_cabang`, `radius_cab
 
 CREATE TABLE `chat_messages` (
   `id` bigint UNSIGNED NOT NULL,
-  `nik` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `message` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `file` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `nik` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `message` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `file` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `reply_to_id` bigint UNSIGNED DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
@@ -119,11 +120,11 @@ INSERT INTO `departemen` (`kode_dept`, `nama_dept`) VALUES
 
 CREATE TABLE `failed_jobs` (
   `id` bigint UNSIGNED NOT NULL,
-  `uuid` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `connection` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `queue` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `payload` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
-  `exception` longtext COLLATE utf8mb4_unicode_ci NOT NULL,
+  `uuid` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `connection` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `queue` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `payload` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `exception` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `failed_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -167,7 +168,7 @@ CREATE TABLE `guru` (
 --
 
 INSERT INTO `guru` (`id`, `karyawan_id`, `karyawan_nik`, `lokasi_sekolah`, `jabatan`, `tunjangan_jabatan`, `jam_mengajar`, `potongan`, `created_at`, `updated_at`, `golongan`, `gelombang`) VALUES
-(1, NULL, 'PST260817', 'Pusat', 'Guru', 150000, 23, 0, '2026-08-17 09:13:07', NULL, 1, NULL);
+(2, NULL, 'PST260817', 'Pusat', 'Guru', 0, 30, 0, '2026-12-06 06:17:38', NULL, 1, NULL);
 
 -- --------------------------------------------------------
 
@@ -176,11 +177,11 @@ INSERT INTO `guru` (`id`, `karyawan_id`, `karyawan_nik`, `lokasi_sekolah`, `jaba
 --
 
 CREATE TABLE `harilibur` (
-  `kode_libur` char(7) COLLATE utf8mb4_general_ci NOT NULL,
+  `kode_libur` char(7) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
   `tanggal_libur` date NOT NULL,
   `tanggal_libur_akhir` date NOT NULL,
-  `kode_cabang` char(3) COLLATE utf8mb4_general_ci NOT NULL,
-  `keterangan` varchar(50) COLLATE utf8mb4_general_ci NOT NULL
+  `kode_cabang` char(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `keterangan` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC;
 
 --
@@ -197,9 +198,43 @@ INSERT INTO `harilibur` (`kode_libur`, `tanggal_libur`, `tanggal_libur_akhir`, `
 --
 
 CREATE TABLE `harilibur_detail` (
-  `kode_libur` char(7) COLLATE utf8mb4_general_ci DEFAULT NULL,
-  `nik` char(20) COLLATE utf8mb4_general_ci DEFAULT NULL
+  `kode_libur` char(7) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `nik` char(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci ROW_FORMAT=DYNAMIC;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `jadwal_mengajar`
+--
+
+CREATE TABLE `jadwal_mengajar` (
+  `id` bigint UNSIGNED NOT NULL,
+  `nik` char(18) CHARACTER SET latin1 COLLATE latin1_swedish_ci NOT NULL,
+  `kode_kelas` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `mapel_kelas_id` bigint UNSIGNED NOT NULL,
+  `hari` enum('Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `jam_ke_mulai` tinyint UNSIGNED DEFAULT NULL,
+  `jam_ke_selesai` tinyint UNSIGNED DEFAULT NULL,
+  `jam_mulai` time NOT NULL,
+  `jam_selesai` time NOT NULL,
+  `aktif` tinyint(1) NOT NULL DEFAULT '1',
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `jadwal_mengajar`
+--
+
+INSERT INTO `jadwal_mengajar` (`id`, `nik`, `kode_kelas`, `mapel_kelas_id`, `hari`, `jam_ke_mulai`, `jam_ke_selesai`, `jam_mulai`, `jam_selesai`, `aktif`, `created_at`, `updated_at`) VALUES
+(7, 'PST260817', 'PST-MA-001', 5, 'Senin', 1, 1, '07:30:00', '08:30:00', 1, '2026-12-06 04:55:28', '2026-12-06 04:55:28'),
+(8, 'PST260817', 'PST-MA-001', 4, 'Senin', 2, 2, '09:10:00', '09:40:00', 1, '2026-12-06 04:56:04', '2026-12-06 04:56:04'),
+(9, 'PST260817', 'PST-MA-001', 3, 'Selasa', 1, 1, '07:30:00', '08:30:00', 1, '2026-12-06 05:01:10', '2026-12-06 05:01:10'),
+(10, 'PST260817', 'PST-MA-001', 8, 'Minggu', 7, 7, '12:10:00', '12:40:00', 1, '2026-12-06 05:01:40', '2026-12-06 05:03:17'),
+(32, 'PST260817', 'PST-MA-001', 10, 'Minggu', 6, 6, '11:10:00', '11:40:00', 1, '2026-12-06 05:37:04', '2026-12-06 05:37:04'),
+(33, 'PST260817', 'PST-MA-001', 6, 'Senin', 3, 3, '09:40:00', '10:10:00', 1, '2026-12-06 13:10:33', '2026-12-06 13:10:33'),
+(34, 'PST260817', 'PST-MA-001', 9, 'Minggu', 8, 8, '20:30:00', '21:00:00', 1, '2026-12-06 13:35:15', '2026-12-06 13:35:15');
 
 -- --------------------------------------------------------
 
@@ -233,6 +268,37 @@ INSERT INTO `jam_kerja` (`kode_jam_kerja`, `nama_jam_kerja`, `awal_jam_masuk`, `
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `jam_pelajaran`
+--
+
+CREATE TABLE `jam_pelajaran` (
+  `id` bigint UNSIGNED NOT NULL,
+  `kode_cabang` char(3) CHARACTER SET latin1 COLLATE latin1_swedish_ci DEFAULT NULL,
+  `lembaga` enum('MI','MTs','MA','SMK') COLLATE utf8mb4_unicode_ci NOT NULL,
+  `jam_ke` tinyint UNSIGNED NOT NULL,
+  `jam_mulai` time NOT NULL,
+  `jam_selesai` time NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `jam_pelajaran`
+--
+
+INSERT INTO `jam_pelajaran` (`id`, `kode_cabang`, `lembaga`, `jam_ke`, `jam_mulai`, `jam_selesai`, `created_at`, `updated_at`) VALUES
+(3, 'PST', 'MA', 1, '07:30:00', '08:30:00', '2026-12-06 04:52:37', '2026-12-06 04:52:37'),
+(4, 'PST', 'MA', 2, '09:10:00', '09:40:00', '2026-12-06 04:53:15', '2026-12-06 04:53:15'),
+(5, 'PST', 'MA', 3, '09:40:00', '10:10:00', '2026-12-06 04:53:44', '2026-12-06 04:53:44'),
+(6, 'PST', 'MA', 4, '10:10:00', '10:40:00', '2026-12-06 04:53:52', '2026-12-06 04:53:52'),
+(7, 'PST', 'MA', 5, '10:40:00', '11:10:00', '2026-12-06 04:54:24', '2026-12-06 04:54:24'),
+(8, 'PST', 'MA', 6, '11:10:00', '11:40:00', '2026-12-06 04:54:33', '2026-12-06 04:54:33'),
+(9, 'PST', 'MA', 7, '12:10:00', '12:40:00', '2026-12-06 04:54:41', '2026-12-06 05:02:23'),
+(11, 'PST', 'MA', 8, '20:30:00', '21:00:00', '2026-12-06 13:34:47', '2026-12-06 13:34:47');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `jurnal_absensi_siswa`
 --
 
@@ -253,15 +319,16 @@ CREATE TABLE `jurnal_absensi_siswa` (
 
 CREATE TABLE `jurnal_mengajar` (
   `id` bigint UNSIGNED NOT NULL,
-  `nik` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nik` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `jadwal_id` bigint UNSIGNED DEFAULT NULL,
   `tanggal` date NOT NULL,
   `jam_mulai` time NOT NULL,
   `jam_selesai` time DEFAULT NULL,
-  `kode_kelas` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `nama_mapel` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `materi` text COLLATE utf8mb4_unicode_ci,
-  `siswa_absen` text COLLATE utf8mb4_unicode_ci,
-  `foto` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `kode_kelas` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nama_mapel` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `materi` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `siswa_absen` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `foto` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -270,9 +337,9 @@ CREATE TABLE `jurnal_mengajar` (
 -- Dumping data for table `jurnal_mengajar`
 --
 
-INSERT INTO `jurnal_mengajar` (`id`, `nik`, `tanggal`, `jam_mulai`, `jam_selesai`, `kode_kelas`, `nama_mapel`, `materi`, `siswa_absen`, `foto`, `created_at`, `updated_at`) VALUES
-(1, 'PST260817', '2026-08-17', '17:04:00', '17:11:00', '001-SMK-001', 'Informatika', 'Ms. Office', NULL, NULL, '2026-08-17 10:05:36', '2026-08-17 10:05:36'),
-(2, 'PST260817', '2026-10-04', '18:08:00', '19:07:00', '001-SMK-001', 'Bahasa Inggris', 'tidur', NULL, 'PST260817-1791112185.png', '2026-10-04 11:09:45', '2026-10-04 11:09:45');
+INSERT INTO `jurnal_mengajar` (`id`, `nik`, `jadwal_id`, `tanggal`, `jam_mulai`, `jam_selesai`, `kode_kelas`, `nama_mapel`, `materi`, `siswa_absen`, `foto`, `created_at`, `updated_at`) VALUES
+(1, 'PST260817', NULL, '2026-08-17', '17:04:00', '17:11:00', '001-SMK-001', 'Informatika', 'Ms. Office', NULL, NULL, '2026-08-17 10:05:36', '2026-08-17 10:05:36'),
+(2, 'PST260817', NULL, '2026-10-04', '18:08:00', '19:07:00', '001-SMK-001', 'Bahasa Inggris', 'tidur', NULL, 'PST260817-1791112185.png', '2026-10-04 11:09:45', '2026-10-04 11:09:45');
 
 -- --------------------------------------------------------
 
@@ -304,7 +371,7 @@ CREATE TABLE `karyawan` (
 --
 
 INSERT INTO `karyawan` (`nik`, `nama_lengkap`, `jabatan`, `tipe_jabatan`, `no_hp`, `foto`, `kode_dept`, `kode_cabang`, `status_location`, `status_jam_kerja`, `status_face_id`, `password`, `remember_token`, `face_descriptor`, `face_updated_at`, `last_chat_view_at`) VALUES
-('PST260817', 'Putriana Dyah Anjani', 'Konsentrasi Keahlian', 'guru', '089507291510', 'PST260817.jpg', 'GRU', 'PST', '0', '0', '0', '$2y$10$gPVL8SVv9AyWPp31hVz6y.ioXNi1T2A1kni.Go8efRyqNvaedlvIO', 'A8rfZBWGdqCzvjbJGuzDtLdmHFhFA63ZuKcBDHTM43I36LxueLYLVwpO3erS', '[-0.1939941942691803,0.08438944816589355,0.09720531105995178,-0.009245852008461952,0.004326545633375645,-0.12249153107404709,0.025407815352082253,-0.089872807264328,0.13070549070835114,-0.015825675800442696,0.2716212570667267,-0.026758071035146713,-0.1681409478187561,-0.1911448836326599,0.15615177154541016,0.1234140396118164,-0.20412945747375488,-0.1457548886537552,-0.0365246906876564,-0.11068138480186462,0.06437594443559647,-0.05027439817786217,0.017655910924077034,0.10814932733774185,-0.1339368373155594,-0.3204006850719452,-0.0780656486749649,-0.17770224809646606,0.08996772021055222,-0.07414311915636063,-0.024218618869781494,0.07259956002235413,-0.2237963229417801,-0.08340738713741302,-0.02952463924884796,0.12626561522483826,0.021424271166324615,-0.05437343567609787,0.16187386214733124,-0.03355824947357178,-0.12856057286262512,-0.04365742206573486,-0.025565780699253082,0.22528186440467834,0.13329778611660004,0.026124853640794754,0.07705877721309662,0.054027363657951355,0.03157806769013405,-0.18081305921077728,0.024762989953160286,0.10692452639341354,0.15771354734897614,0.05092183127999306,0.050853390246629715,-0.21631476283073425,0.034480199217796326,0.017938435077667236,-0.19424816966056824,0.047940902411937714,0.0024546505883336067,-0.13272948563098907,-0.009867580607533455,0.03487398847937584,0.26156556606292725,0.09857659041881561,-0.04123351350426674,-0.09765183180570602,0.18744871020317078,-0.06427823752164841,-0.036019906401634216,0.1422126293182373,-0.11826557666063309,-0.1543768048286438,-0.2332804799079895,0.08060341328382492,0.36797136068344116,0.0741603747010231,-0.24891428649425507,0.013192014768719673,-0.1594078093767166,-0.024242151528596878,0.04752768576145172,0.023540016263723373,-0.0639851987361908,0.06816409528255463,-0.21339134871959686,0.026364797726273537,0.17452195286750793,0.006551982369273901,-0.0017407096456736326,0.21310721337795258,0.033195268362760544,0.01780112460255623,0.04401403293013573,-0.025941990315914154,-0.004439958371222019,0.00316808233037591,-0.08129788190126419,-0.08047517389059067,0.10373794287443161,-0.08150035887956619,-0.05450756102800369,0.0658058151602745,-0.2232273668050766,0.08535211533308029,0.043030064553022385,-0.03324628621339798,-0.10813245922327042,0.023202138021588326,-0.07677296549081802,-0.010638085193932056,0.11187049746513367,-0.27312034368515015,0.17867441475391388,0.24460981786251068,-0.003908584825694561,0.1727433055639267,-0.021823517978191376,0.046892471611499786,-0.035448357462882996,-0.12507237493991852,-0.12166879326105118,-0.04191876947879791,0.09341219067573547,0.017845459282398224,0.028723306953907013,0.07110302895307541]', '2026-08-17 09:52:22', '2026-10-04 11:12:17');
+('PST260817', 'Putriana Dyah Anjani', 'Konsentrasi Keahlian, Inggris', 'guru', '089507291510', 'PST260817.jpg', 'GRU', 'PST', '1', '1', '1', '$2y$10$Vcn9bxfZl.vnupCkMQhTcOrFqLW.zUMI5Ey.OA4OaEXzzckabfvCC', 'i7KNZm8bdu3i44Cgt70pYhSCoOdiQcHbBLlHOSYcuUgFOrYxL9EPTPkLOXaY', '[-0.1939941942691803,0.08438944816589355,0.09720531105995178,-0.009245852008461952,0.004326545633375645,-0.12249153107404709,0.025407815352082253,-0.089872807264328,0.13070549070835114,-0.015825675800442696,0.2716212570667267,-0.026758071035146713,-0.1681409478187561,-0.1911448836326599,0.15615177154541016,0.1234140396118164,-0.20412945747375488,-0.1457548886537552,-0.0365246906876564,-0.11068138480186462,0.06437594443559647,-0.05027439817786217,0.017655910924077034,0.10814932733774185,-0.1339368373155594,-0.3204006850719452,-0.0780656486749649,-0.17770224809646606,0.08996772021055222,-0.07414311915636063,-0.024218618869781494,0.07259956002235413,-0.2237963229417801,-0.08340738713741302,-0.02952463924884796,0.12626561522483826,0.021424271166324615,-0.05437343567609787,0.16187386214733124,-0.03355824947357178,-0.12856057286262512,-0.04365742206573486,-0.025565780699253082,0.22528186440467834,0.13329778611660004,0.026124853640794754,0.07705877721309662,0.054027363657951355,0.03157806769013405,-0.18081305921077728,0.024762989953160286,0.10692452639341354,0.15771354734897614,0.05092183127999306,0.050853390246629715,-0.21631476283073425,0.034480199217796326,0.017938435077667236,-0.19424816966056824,0.047940902411937714,0.0024546505883336067,-0.13272948563098907,-0.009867580607533455,0.03487398847937584,0.26156556606292725,0.09857659041881561,-0.04123351350426674,-0.09765183180570602,0.18744871020317078,-0.06427823752164841,-0.036019906401634216,0.1422126293182373,-0.11826557666063309,-0.1543768048286438,-0.2332804799079895,0.08060341328382492,0.36797136068344116,0.0741603747010231,-0.24891428649425507,0.013192014768719673,-0.1594078093767166,-0.024242151528596878,0.04752768576145172,0.023540016263723373,-0.0639851987361908,0.06816409528255463,-0.21339134871959686,0.026364797726273537,0.17452195286750793,0.006551982369273901,-0.0017407096456736326,0.21310721337795258,0.033195268362760544,0.01780112460255623,0.04401403293013573,-0.025941990315914154,-0.004439958371222019,0.00316808233037591,-0.08129788190126419,-0.08047517389059067,0.10373794287443161,-0.08150035887956619,-0.05450756102800369,0.0658058151602745,-0.2232273668050766,0.08535211533308029,0.043030064553022385,-0.03324628621339798,-0.10813245922327042,0.023202138021588326,-0.07677296549081802,-0.010638085193932056,0.11187049746513367,-0.27312034368515015,0.17867441475391388,0.24460981786251068,-0.003908584825694561,0.1727433055639267,-0.021823517978191376,0.046892471611499786,-0.035448357462882996,-0.12507237493991852,-0.12166879326105118,-0.04191876947879791,0.09341219067573547,0.017845459282398224,0.028723306953907013,0.07110302895307541]', '2026-08-17 09:52:22', '2026-10-04 11:12:17');
 
 -- --------------------------------------------------------
 
@@ -314,8 +381,8 @@ INSERT INTO `karyawan` (`nik`, `nama_lengkap`, `jabatan`, `tipe_jabatan`, `no_hp
 
 CREATE TABLE `konfigurasi_app` (
   `id` bigint UNSIGNED NOT NULL,
-  `key` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `value` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
+  `key` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `value` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT '',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -394,17 +461,17 @@ CREATE TABLE `konfigurasi_jk_dept_detail` (
 
 CREATE TABLE `konfirmasi_kehadiran` (
   `id` int UNSIGNED NOT NULL,
-  `nik` varchar(30) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nik` varchar(30) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `tanggal` date NOT NULL,
-  `kode_jam_kerja` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kode_jam_kerja` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `jam_masuk` time NOT NULL,
   `jam_keluar` time NOT NULL,
-  `alasan` text COLLATE utf8mb4_unicode_ci NOT NULL,
-  `bukti` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `status` enum('pending','approved','rejected') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
-  `quick_approve_token` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `catatan_admin` text COLLATE utf8mb4_unicode_ci,
-  `approved_by` varchar(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `alasan` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `bukti` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` enum('pending','approved','rejected') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `quick_approve_token` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `catatan_admin` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
+  `approved_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -415,7 +482,58 @@ CREATE TABLE `konfirmasi_kehadiran` (
 
 INSERT INTO `konfirmasi_kehadiran` (`id`, `nik`, `tanggal`, `kode_jam_kerja`, `jam_masuk`, `jam_keluar`, `alasan`, `bukti`, `status`, `quick_approve_token`, `catatan_admin`, `approved_by`, `created_at`, `updated_at`) VALUES
 (1, 'PST260817', '2026-08-10', 'JK01', '07:00:00', '12:40:00', 'Mohon Maaf Saya Lupa Melakukan Absensi', NULL, 'pending', '8c15553c3cac74a7642ce1148b9c88af5558598d', NULL, NULL, '2026-08-17 08:07:37', '2026-08-17 08:07:37'),
-(2, 'PST260817', '2026-10-01', 'JK01', '07:00:00', '12:40:00', 'tidak absen', 'PST260817_1791110440.png', 'approved', '7dd4e0765e6850b16d6f60f4c7662e1f190e2f00', 'oke', 'Miftahul Khaer', '2026-10-04 10:40:40', '2026-10-04 10:44:13');
+(2, 'PST260817', '2026-10-01', 'JK01', '07:00:00', '12:40:00', 'tidak absen', 'PST260817_1791110440.png', 'approved', '7dd4e0765e6850b16d6f60f4c7662e1f190e2f00', 'oke', 'Miftahul Khaer', '2026-10-04 10:40:40', '2026-10-04 10:44:13'),
+(7, 'PST260817', '2026-11-30', NULL, '07:30:00', '09:40:00', 'kuk mhhggjgjyfyufuyfyu', NULL, 'approved', '5103146bf7c02f3a124b29d3c2b175f79d181c8a', 'okee', 'Miftahul Khaer', '2026-12-06 06:05:45', '2026-12-06 06:06:20');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `konfirmasi_kehadiran_detail`
+--
+
+CREATE TABLE `konfirmasi_kehadiran_detail` (
+  `id` bigint UNSIGNED NOT NULL,
+  `konfirmasi_id` int UNSIGNED NOT NULL,
+  `jadwal_id` bigint UNSIGNED NOT NULL,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `konfirmasi_kehadiran_detail`
+--
+
+INSERT INTO `konfirmasi_kehadiran_detail` (`id`, `konfirmasi_id`, `jadwal_id`, `created_at`, `updated_at`) VALUES
+(6, 7, 7, '2026-12-06 06:05:45', '2026-12-06 06:05:45'),
+(7, 7, 8, '2026-12-06 06:05:45', '2026-12-06 06:05:45');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `koreksi_absen_mapel`
+--
+
+CREATE TABLE `koreksi_absen_mapel` (
+  `id` bigint UNSIGNED NOT NULL,
+  `jadwal_id` bigint UNSIGNED NOT NULL,
+  `nik` char(18) CHARACTER SET latin1 COLLATE latin1_swedish_ci NOT NULL,
+  `tanggal` date NOT NULL,
+  `alasan` text COLLATE utf8mb4_unicode_ci NOT NULL,
+  `bukti` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `status` enum('pending','approved','rejected') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'pending',
+  `diproses_oleh` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `diproses_at` timestamp NULL DEFAULT NULL,
+  `catatan_admin` text COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `koreksi_absen_mapel`
+--
+
+INSERT INTO `koreksi_absen_mapel` (`id`, `jadwal_id`, `nik`, `tanggal`, `alasan`, `bukti`, `status`, `diproses_oleh`, `diproses_at`, `catatan_admin`, `created_at`, `updated_at`) VALUES
+(7, 32, 'PST260817', '2026-12-06', 'Ditandai hadir oleh admin: oke', NULL, 'approved', 'Miftahul Khaer', '2026-12-06 05:58:32', 'oke', '2026-12-06 05:58:32', '2026-12-06 05:58:32');
 
 -- --------------------------------------------------------
 
@@ -436,13 +554,13 @@ CREATE TABLE `master_cuti` (
 --
 
 CREATE TABLE `master_kelas` (
-  `kode_kelas` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `nama_kelas` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `lembaga` enum('MI','MTs','MA','SMK') COLLATE utf8mb4_unicode_ci NOT NULL,
-  `kode_cabang` char(3) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `qr_token` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `wali_kelas_nik` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `kurikulum` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Kurikulum Merdeka',
+  `kode_kelas` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nama_kelas` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `lembaga` enum('MI','MTs','MA','SMK') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kode_cabang` char(3) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `qr_token` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `wali_kelas_nik` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `kurikulum` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Kurikulum Merdeka',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -463,8 +581,8 @@ INSERT INTO `master_kelas` (`kode_kelas`, `nama_kelas`, `lembaga`, `kode_cabang`
 
 CREATE TABLE `master_mapel_kelas` (
   `id` bigint UNSIGNED NOT NULL,
-  `kode_kelas` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `nama_mapel` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kode_kelas` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `nama_mapel` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -493,11 +611,11 @@ INSERT INTO `master_mapel_kelas` (`id`, `kode_kelas`, `nama_mapel`, `created_at`
 
 CREATE TABLE `master_siswa` (
   `id` bigint UNSIGNED NOT NULL,
-  `nisn` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `nama_siswa` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `kode_kelas` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `jenis_kelamin` enum('L','P') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'L',
-  `status` enum('aktif','nonaktif') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'aktif',
+  `nisn` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `nama_siswa` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `kode_kelas` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `jenis_kelamin` enum('L','P') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'L',
+  `status` enum('aktif','nonaktif') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'aktif',
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -510,7 +628,7 @@ CREATE TABLE `master_siswa` (
 
 CREATE TABLE `migrations` (
   `id` int UNSIGNED NOT NULL,
-  `migration` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `migration` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `batch` int NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
@@ -528,7 +646,16 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
 (7, '2025_05_03_191436_create_fakegps_table', 4),
 (8, '2025_07_14_174215_create_zones_table', 5),
 (9, '2026_08_10_000001_create_master_siswa_table', 6),
-(10, '2026_08_10_000002_add_kurikulum_to_master_kelas_table', 7);
+(10, '2026_08_10_000002_add_kurikulum_to_master_kelas_table', 7),
+(11, '2026_12_06_000001_create_jam_pelajaran_table', 8),
+(12, '2026_12_06_000002_create_jadwal_mengajar_table', 9),
+(13, '2026_12_06_000003_create_presensi_mapel_table', 10),
+(14, '2026_12_06_000004_create_buka_absen_table', 11),
+(15, '2026_12_06_000005_create_konfirmasi_kehadiran_detail_table', 12),
+(16, '2026_12_06_000006_add_jadwal_id_to_jurnal_mengajar_and_piket_wa_log', 13),
+(17, '2026_12_06_000007_koreksi_absen_mapel_and_jam_pelajaran_per_cabang', 14),
+(18, '2026_12_06_000008_konfirmasi_kehadiran_kode_jam_kerja_nullable', 15),
+(19, '2026_12_06_000009_create_role_kepsek', 16);
 
 -- --------------------------------------------------------
 
@@ -538,7 +665,7 @@ INSERT INTO `migrations` (`id`, `migration`, `batch`) VALUES
 
 CREATE TABLE `model_has_permissions` (
   `permission_id` bigint UNSIGNED NOT NULL,
-  `model_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `model_type` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `model_id` bigint UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
@@ -550,7 +677,7 @@ CREATE TABLE `model_has_permissions` (
 
 CREATE TABLE `model_has_roles` (
   `role_id` bigint UNSIGNED NOT NULL,
-  `model_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `model_type` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `model_id` bigint UNSIGNED NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
 
@@ -560,7 +687,8 @@ CREATE TABLE `model_has_roles` (
 
 INSERT INTO `model_has_roles` (`role_id`, `model_type`, `model_id`) VALUES
 (1, 'App\\Models\\User', 22),
-(2, 'App\\Models\\User', 36);
+(2, 'App\\Models\\User', 36),
+(3, 'App\\Models\\User', 39);
 
 -- --------------------------------------------------------
 
@@ -569,8 +697,8 @@ INSERT INTO `model_has_roles` (`role_id`, `model_type`, `model_id`) VALUES
 --
 
 CREATE TABLE `password_resets` (
-  `email` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `token` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `token` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -582,9 +710,9 @@ CREATE TABLE `password_resets` (
 
 CREATE TABLE `pengabdian` (
   `id` bigint UNSIGNED NOT NULL,
-  `nik` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `nama` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
-  `lokasi` enum('Pusat','Cabang') COLLATE utf8mb4_unicode_ci DEFAULT 'Pusat',
+  `nik` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `nama` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `lokasi` enum('Pusat','Cabang') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT 'Pusat',
   `tunjangan_jabatan` decimal(15,2) DEFAULT '0.00',
   `tunjangan_pengabdian` decimal(15,2) DEFAULT '0.00',
   `tunjangan_lainnya` decimal(15,2) DEFAULT '0.00',
@@ -635,11 +763,11 @@ INSERT INTO `pengajuan_izin` (`kode_izin`, `nik`, `tgl_izin_dari`, `tgl_izin_sam
 
 CREATE TABLE `pengumuman` (
   `id` int NOT NULL,
-  `judul` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
-  `konten` text COLLATE utf8mb4_general_ci NOT NULL,
-  `foto` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
-  `doc_file` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
-  `link` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `judul` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `konten` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL,
+  `foto` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `doc_file` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
+  `link` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci DEFAULT NULL,
   `tgl_pengumuman` date NOT NULL,
   `status` tinyint(1) DEFAULT '1',
   `created_at` timestamp NULL DEFAULT NULL,
@@ -661,8 +789,8 @@ INSERT INTO `pengumuman` (`id`, `judul`, `konten`, `foto`, `doc_file`, `link`, `
 
 CREATE TABLE `permissions` (
   `id` bigint UNSIGNED NOT NULL,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `guard_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `guard_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
@@ -683,11 +811,11 @@ INSERT INTO `permissions` (`id`, `name`, `guard_name`, `created_at`, `updated_at
 
 CREATE TABLE `personal_access_tokens` (
   `id` bigint UNSIGNED NOT NULL,
-  `tokenable_type` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tokenable_type` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `tokenable_id` bigint UNSIGNED NOT NULL,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `token` varchar(64) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `abilities` text COLLATE utf8mb4_unicode_ci,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `token` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `abilities` text CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
   `last_used_at` timestamp NULL DEFAULT NULL,
   `expires_at` timestamp NULL DEFAULT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
@@ -704,6 +832,7 @@ CREATE TABLE `piket_wa_log` (
   `id` bigint UNSIGNED NOT NULL,
   `nik_piket` char(18) NOT NULL,
   `nik_guru` char(18) NOT NULL,
+  `jadwal_id` bigint UNSIGNED DEFAULT NULL,
   `tanggal` date NOT NULL,
   `pesan` text NOT NULL,
   `status` varchar(20) NOT NULL DEFAULT 'pending',
@@ -760,44 +889,43 @@ INSERT INTO `presensi` (`id`, `nik`, `tgl_presensi`, `jam_in`, `jam_out`, `foto_
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `presensi_mapel`
+--
+
+CREATE TABLE `presensi_mapel` (
+  `id` bigint UNSIGNED NOT NULL,
+  `jadwal_id` bigint UNSIGNED NOT NULL,
+  `nik` char(18) CHARACTER SET latin1 COLLATE latin1_swedish_ci NOT NULL,
+  `tanggal` date NOT NULL,
+  `jam_absen` time DEFAULT NULL,
+  `status` char(1) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `sumber` varchar(20) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'faceid',
+  `foto` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `lokasi` text COLLATE utf8mb4_unicode_ci,
+  `koreksi_id` bigint UNSIGNED DEFAULT NULL,
+  `konfirmasi_id` int UNSIGNED DEFAULT NULL,
+  `keterangan` text COLLATE utf8mb4_unicode_ci,
+  `created_at` timestamp NULL DEFAULT NULL,
+  `updated_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Dumping data for table `presensi_mapel`
+--
+
+INSERT INTO `presensi_mapel` (`id`, `jadwal_id`, `nik`, `tanggal`, `jam_absen`, `status`, `sumber`, `foto`, `lokasi`, `koreksi_id`, `konfirmasi_id`, `keterangan`, `created_at`, `updated_at`) VALUES
+(12, 10, 'PST260817', '2026-12-06', '12:33:51', 'H', 'faceid', 'PST260817-2026-12-06-mapel10.png', '-6.311753529801676,106.51897001824182', NULL, NULL, NULL, '2026-12-06 05:33:52', '2026-12-06 05:33:52'),
+(16, 32, 'PST260817', '2026-12-06', NULL, 'K', 'koreksi', NULL, NULL, 7, NULL, 'Ditandai hadir oleh admin: oke', '2026-12-06 05:58:32', '2026-12-06 05:58:32'),
+(22, 7, 'PST260817', '2026-11-30', NULL, 'K', 'konfirmasi', NULL, NULL, NULL, 7, 'Konfirmasi kehadiran: kuk mhhggjgjyfyufuyfyu', '2026-12-06 06:06:20', '2026-12-06 06:06:20'),
+(23, 8, 'PST260817', '2026-11-30', NULL, 'K', 'konfirmasi', NULL, NULL, NULL, 7, 'Konfirmasi kehadiran: kuk mhhggjgjyfyufuyfyu', '2026-12-06 06:06:20', '2026-12-06 06:06:20');
+
+-- --------------------------------------------------------
+
+--
 -- Stand-in structure for view `q_rekappresensi`
 -- (See below for the actual view)
 --
 CREATE TABLE `q_rekappresensi` (
-`nik` char(18)
-,`nama_lengkap` varchar(100)
-,`jabatan` varchar(100)
-,`tgl_1` varchar(329)
-,`tgl_2` varchar(329)
-,`tgl_3` varchar(329)
-,`tgl_4` varchar(329)
-,`tgl_5` varchar(329)
-,`tgl_6` varchar(329)
-,`tgl_7` varchar(329)
-,`tgl_8` varchar(329)
-,`tgl_9` varchar(329)
-,`tgl_10` varchar(329)
-,`tgl_11` varchar(329)
-,`tgl_12` varchar(329)
-,`tgl_13` varchar(329)
-,`tgl_14` varchar(329)
-,`tgl_15` varchar(329)
-,`tgl_16` varchar(329)
-,`tgl_17` varchar(329)
-,`tgl_18` varchar(329)
-,`tgl_19` varchar(329)
-,`tgl_20` varchar(329)
-,`tgl_21` varchar(329)
-,`tgl_22` varchar(329)
-,`tgl_23` varchar(329)
-,`tgl_24` varchar(329)
-,`tgl_25` varchar(329)
-,`tgl_26` varchar(329)
-,`tgl_27` varchar(329)
-,`tgl_28` varchar(329)
-,`tgl_29` varchar(329)
-,`tgl_30` varchar(329)
-,`tgl_31` varchar(329)
 );
 
 -- --------------------------------------------------------
@@ -808,8 +936,8 @@ CREATE TABLE `q_rekappresensi` (
 
 CREATE TABLE `roles` (
   `id` bigint UNSIGNED NOT NULL,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `guard_name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `guard_name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `created_at` timestamp NULL DEFAULT NULL,
   `updated_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC;
@@ -820,7 +948,8 @@ CREATE TABLE `roles` (
 
 INSERT INTO `roles` (`id`, `name`, `guard_name`, `created_at`, `updated_at`) VALUES
 (1, 'administrator', 'web', '2023-12-14 17:36:28', '2023-12-14 17:36:28'),
-(2, 'staff', 'user', '2023-12-17 17:22:14', '2023-12-17 17:22:14');
+(2, 'staff', 'user', '2023-12-17 17:22:14', '2023-12-17 17:22:14'),
+(3, 'kepsek', 'user', '2026-12-06 12:12:35', '2026-12-06 12:12:35');
 
 -- --------------------------------------------------------
 
@@ -875,7 +1004,7 @@ INSERT INTO `setting_gaji_guru` (`id`, `golongan`, `transport`, `simpanan_kopera
 
 CREATE TABLE `zonasi` (
   `id` bigint UNSIGNED NOT NULL,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `latitude` decimal(10,7) NOT NULL,
   `longitude` decimal(10,7) NOT NULL,
   `radius` int NOT NULL DEFAULT '100',
@@ -891,7 +1020,7 @@ CREATE TABLE `zonasi` (
 
 CREATE TABLE `zones` (
   `id` bigint UNSIGNED NOT NULL,
-  `name` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `name` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `latitude` decimal(10,7) NOT NULL,
   `longitude` decimal(10,7) NOT NULL,
   `radius` int NOT NULL DEFAULT '100',
@@ -964,10 +1093,26 @@ ALTER TABLE `harilibur`
   ADD PRIMARY KEY (`kode_libur`) USING BTREE;
 
 --
+-- Indexes for table `jadwal_mengajar`
+--
+ALTER TABLE `jadwal_mengajar`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `jadwal_mengajar_nik_hari_index` (`nik`,`hari`),
+  ADD KEY `jadwal_mengajar_kode_kelas_hari_index` (`kode_kelas`,`hari`),
+  ADD KEY `jadwal_mengajar_mapel_kelas_id_foreign` (`mapel_kelas_id`);
+
+--
 -- Indexes for table `jam_kerja`
 --
 ALTER TABLE `jam_kerja`
   ADD PRIMARY KEY (`kode_jam_kerja`) USING BTREE;
+
+--
+-- Indexes for table `jam_pelajaran`
+--
+ALTER TABLE `jam_pelajaran`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `jam_pelajaran_kode_cabang_lembaga_jam_ke_unique` (`kode_cabang`,`lembaga`,`jam_ke`);
 
 --
 -- Indexes for table `jurnal_absensi_siswa`
@@ -982,7 +1127,8 @@ ALTER TABLE `jurnal_absensi_siswa`
 --
 ALTER TABLE `jurnal_mengajar`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `kode_kelas` (`kode_kelas`);
+  ADD KEY `kode_kelas` (`kode_kelas`),
+  ADD KEY `jurnal_mengajar_jadwal_id_index` (`jadwal_id`);
 
 --
 -- Indexes for table `karyawan`
@@ -1034,6 +1180,23 @@ ALTER TABLE `konfirmasi_kehadiran`
   ADD KEY `idx_nik` (`nik`),
   ADD KEY `idx_tanggal` (`tanggal`),
   ADD KEY `idx_status` (`status`);
+
+--
+-- Indexes for table `konfirmasi_kehadiran_detail`
+--
+ALTER TABLE `konfirmasi_kehadiran_detail`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `konfirmasi_kehadiran_detail_konfirmasi_id_jadwal_id_unique` (`konfirmasi_id`,`jadwal_id`),
+  ADD KEY `konfirmasi_kehadiran_detail_jadwal_id_foreign` (`jadwal_id`);
+
+--
+-- Indexes for table `koreksi_absen_mapel`
+--
+ALTER TABLE `koreksi_absen_mapel`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `koreksi_absen_mapel_jadwal_id_tanggal_index` (`jadwal_id`,`tanggal`),
+  ADD KEY `koreksi_absen_mapel_status_tanggal_index` (`status`,`tanggal`),
+  ADD KEY `koreksi_absen_mapel_nik_index` (`nik`);
 
 --
 -- Indexes for table `master_cuti`
@@ -1130,7 +1293,8 @@ ALTER TABLE `personal_access_tokens`
 ALTER TABLE `piket_wa_log`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `uk_piket_wa_guru_tanggal` (`nik_guru`,`tanggal`),
-  ADD KEY `fk_piket_wa_log_piket` (`nik_piket`);
+  ADD KEY `fk_piket_wa_log_piket` (`nik_piket`),
+  ADD KEY `piket_wa_log_jadwal_id_index` (`jadwal_id`);
 
 --
 -- Indexes for table `potongan_guru`
@@ -1147,6 +1311,14 @@ ALTER TABLE `presensi`
   ADD KEY `fk_prensesi_pengajuan_izin` (`kode_izin`) USING BTREE,
   ADD KEY `fk_presensi_jk` (`kode_jam_kerja`) USING BTREE,
   ADD KEY `fk_presensi_karyawan` (`nik`) USING BTREE;
+
+--
+-- Indexes for table `presensi_mapel`
+--
+ALTER TABLE `presensi_mapel`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `presensi_mapel_jadwal_id_tanggal_unique` (`jadwal_id`,`tanggal`),
+  ADD KEY `presensi_mapel_nik_tanggal_index` (`nik`,`tanggal`);
 
 --
 -- Indexes for table `roles`
@@ -1189,7 +1361,7 @@ ALTER TABLE `zones`
 -- AUTO_INCREMENT for table `admins`
 --
 ALTER TABLE `admins`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=38;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=43;
 
 --
 -- AUTO_INCREMENT for table `chat_messages`
@@ -1213,7 +1385,19 @@ ALTER TABLE `fake_g_p_s`
 -- AUTO_INCREMENT for table `guru`
 --
 ALTER TABLE `guru`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- AUTO_INCREMENT for table `jadwal_mengajar`
+--
+ALTER TABLE `jadwal_mengajar`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=35;
+
+--
+-- AUTO_INCREMENT for table `jam_pelajaran`
+--
+ALTER TABLE `jam_pelajaran`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
 
 --
 -- AUTO_INCREMENT for table `jurnal_absensi_siswa`
@@ -1237,7 +1421,19 @@ ALTER TABLE `konfigurasi_app`
 -- AUTO_INCREMENT for table `konfirmasi_kehadiran`
 --
 ALTER TABLE `konfirmasi_kehadiran`
-  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+
+--
+-- AUTO_INCREMENT for table `konfirmasi_kehadiran_detail`
+--
+ALTER TABLE `konfirmasi_kehadiran_detail`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+
+--
+-- AUTO_INCREMENT for table `koreksi_absen_mapel`
+--
+ALTER TABLE `koreksi_absen_mapel`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT for table `master_mapel_kelas`
@@ -1255,13 +1451,13 @@ ALTER TABLE `master_siswa`
 -- AUTO_INCREMENT for table `migrations`
 --
 ALTER TABLE `migrations`
-  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
+  MODIFY `id` int UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=20;
 
 --
 -- AUTO_INCREMENT for table `pengabdian`
 --
 ALTER TABLE `pengabdian`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `pengumuman`
@@ -1297,13 +1493,19 @@ ALTER TABLE `potongan_guru`
 -- AUTO_INCREMENT for table `presensi`
 --
 ALTER TABLE `presensi`
-  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+  MODIFY `id` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=10;
+
+--
+-- AUTO_INCREMENT for table `presensi_mapel`
+--
+ALTER TABLE `presensi_mapel`
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=28;
 
 --
 -- AUTO_INCREMENT for table `roles`
 --
 ALTER TABLE `roles`
-  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `id` bigint UNSIGNED NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `setting_gaji_guru`
@@ -1332,6 +1534,13 @@ ALTER TABLE `zones`
 --
 ALTER TABLE `guru`
   ADD CONSTRAINT `fk_guru_karyawan` FOREIGN KEY (`karyawan_nik`) REFERENCES `karyawan` (`nik`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `jadwal_mengajar`
+--
+ALTER TABLE `jadwal_mengajar`
+  ADD CONSTRAINT `jadwal_mengajar_kode_kelas_foreign` FOREIGN KEY (`kode_kelas`) REFERENCES `master_kelas` (`kode_kelas`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `jadwal_mengajar_mapel_kelas_id_foreign` FOREIGN KEY (`mapel_kelas_id`) REFERENCES `master_mapel_kelas` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `jurnal_mengajar`
@@ -1371,6 +1580,19 @@ ALTER TABLE `konfigurasi_jk_dept`
 --
 ALTER TABLE `konfigurasi_jk_dept_detail`
   ADD CONSTRAINT `fk_jkdept` FOREIGN KEY (`kode_jk_dept`) REFERENCES `konfigurasi_jk_dept` (`kode_jk_dept`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `konfirmasi_kehadiran_detail`
+--
+ALTER TABLE `konfirmasi_kehadiran_detail`
+  ADD CONSTRAINT `konfirmasi_kehadiran_detail_jadwal_id_foreign` FOREIGN KEY (`jadwal_id`) REFERENCES `jadwal_mengajar` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `konfirmasi_kehadiran_detail_konfirmasi_id_foreign` FOREIGN KEY (`konfirmasi_id`) REFERENCES `konfirmasi_kehadiran` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `koreksi_absen_mapel`
+--
+ALTER TABLE `koreksi_absen_mapel`
+  ADD CONSTRAINT `koreksi_absen_mapel_jadwal_id_foreign` FOREIGN KEY (`jadwal_id`) REFERENCES `jadwal_mengajar` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `master_mapel_kelas`
@@ -1424,6 +1646,12 @@ ALTER TABLE `presensi`
   ADD CONSTRAINT `fk_prensesi_pengajuan_izin` FOREIGN KEY (`kode_izin`) REFERENCES `pengajuan_izin` (`kode_izin`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_presensi_jk` FOREIGN KEY (`kode_jam_kerja`) REFERENCES `jam_kerja` (`kode_jam_kerja`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `fk_presensi_karyawan` FOREIGN KEY (`nik`) REFERENCES `karyawan` (`nik`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `presensi_mapel`
+--
+ALTER TABLE `presensi_mapel`
+  ADD CONSTRAINT `presensi_mapel_jadwal_id_foreign` FOREIGN KEY (`jadwal_id`) REFERENCES `jadwal_mengajar` (`id`) ON DELETE RESTRICT;
 
 --
 -- Constraints for table `role_has_permissions`
