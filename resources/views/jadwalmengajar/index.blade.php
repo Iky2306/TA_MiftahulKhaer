@@ -198,33 +198,31 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="row">
-                        <div class="col-6 mb-3">
-                            <label class="form-label">Dari Jam Ke-</label>
-                            <select name="jam_ke_mulai" id="f_jam_ke_mulai" class="form-select">
+                    <div class="mb-2" id="pilih-jam-ke">
+                        <label class="form-label">Jam Pelajaran</label>
+                        <div class="input-group">
+                            <select name="jam_ke_mulai" id="f_jam_ke_mulai" class="form-select" aria-label="Dari jam ke">
+                                <option value="">-</option>
+                            </select>
+                            <span class="input-group-text">s/d</span>
+                            <select name="jam_ke_selesai" id="f_jam_ke_selesai" class="form-select" aria-label="Sampai jam ke">
                                 <option value="">-</option>
                             </select>
                         </div>
-                        <div class="col-6 mb-3">
-                            <label class="form-label">Sampai Jam Ke-</label>
-                            <select name="jam_ke_selesai" id="f_jam_ke_selesai" class="form-select">
-                                <option value="">-</option>
-                            </select>
+                    </div>
+                    <div class="small text-muted mb-2" id="ringkas-jam">
+                        Waktu mengajar: <strong class="text-body" id="txt-jam">-</strong>
+                        &middot; <a href="#" id="btn-ubah-jam">Ubah manual</a>
+                    </div>
+                    <div class="mb-2" id="manual-jam" style="display: none;">
+                        <label class="form-label">Waktu Mengajar</label>
+                        <div class="input-group">
+                            <input type="text" name="jam_mulai" id="f_jam_mulai" class="form-control jam-24" placeholder="07:30" maxlength="5" autocomplete="off" required aria-label="Jam mulai">
+                            <span class="input-group-text">s/d</span>
+                            <input type="text" name="jam_selesai" id="f_jam_selesai" class="form-control jam-24" placeholder="08:10" maxlength="5" autocomplete="off" required aria-label="Jam selesai">
                         </div>
                     </div>
-                    <div class="row">
-                        <div class="col-6 mb-3">
-                            <label class="form-label">Jam Mulai</label>
-                            <input type="text" name="jam_mulai" id="f_jam_mulai" class="form-control jam-24" placeholder="07:30" maxlength="5" autocomplete="off" required>
-                        </div>
-                        <div class="col-6 mb-3">
-                            <label class="form-label">Jam Selesai</label>
-                            <input type="text" name="jam_selesai" id="f_jam_selesai" class="form-control jam-24" placeholder="08:10" maxlength="5" autocomplete="off" required>
-                        </div>
-                    </div>
-                    <div class="small text-muted" id="info-jam">
-                        Jam mulai/selesai terisi otomatis dari Jam Pelajaran, dan masih bisa disesuaikan manual.
-                    </div>
+                    <div class="small text-muted" id="info-jam" style="display: none;"></div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button>
@@ -259,23 +257,58 @@
         }
 
         function loadJamPelajaran(kodeKelas, selMulai, selSelesai) {
-            const opts = $('#f_jam_ke_mulai, #f_jam_ke_selesai').html('<option value="">-</option>');
+            $('#f_jam_ke_mulai, #f_jam_ke_selesai').html('<option value="">-</option>');
             jamPelajaran = [];
             if (!kodeKelas) {
+                aturTampilanJam();
                 return $.Deferred().resolve();
             }
             return $.getJSON('/panel/jampelajaran/by-kelas/' + encodeURIComponent(kodeKelas), function (data) {
                 jamPelajaran = data;
-                let html = '<option value="">-</option>';
-                data.forEach(j => html += `<option value="${j.jam_ke}">Jam ke-${j.jam_ke} (${j.jam_mulai.substr(0,5)}-${j.jam_selesai.substr(0,5)})</option>`);
-                opts.html(html);
-                $('#f_jam_ke_mulai').val(selMulai || '');
-                $('#f_jam_ke_selesai').val(selSelesai || '');
-                $('#info-jam').text(data.length
-                    ? 'Jam mulai/selesai terisi otomatis dari Jam Pelajaran, dan masih bisa disesuaikan manual.'
-                    : 'Jam Pelajaran untuk lokasi & lembaga kelas ini belum diatur. Isi jam mulai/selesai manual.');
-            });
+                let htmlMulai = '<option value="">Dari jam ke-</option>';
+                let htmlSelesai = '<option value="">Sampai jam ke-</option>';
+                data.forEach(j => {
+                    htmlMulai += `<option value="${j.jam_ke}">Jam ke-${j.jam_ke} (${j.jam_mulai.substr(0,5)})</option>`;
+                    htmlSelesai += `<option value="${j.jam_ke}">Jam ke-${j.jam_ke} (${j.jam_selesai.substr(0,5)})</option>`;
+                });
+                $('#f_jam_ke_mulai').html(htmlMulai).val(selMulai || '');
+                $('#f_jam_ke_selesai').html(htmlSelesai).val(selSelesai || '');
+            }).always(aturTampilanJam);
         }
+
+        // Tampilan jam: pilih jam ke- + ringkasan waktu; input manual hanya bila perlu
+        let manualDibuka = false;
+        function aturTampilanJam() {
+            const adaJamPelajaran = jamPelajaran.length > 0;
+            const mulai = $('#f_jam_mulai').val(), selesai = $('#f_jam_selesai').val();
+            const pMulai = jamPelajaran.find(j => j.jam_ke == $('#f_jam_ke_mulai').val());
+            const pSelesai = jamPelajaran.find(j => j.jam_ke == $('#f_jam_ke_selesai').val());
+            // jam disesuaikan manual (beda dari jam pelajaran) -> tampilkan input agar terlihat
+            const beda = (mulai && pMulai && mulai !== pMulai.jam_mulai.substr(0, 5))
+                || (selesai && pSelesai && selesai !== pSelesai.jam_selesai.substr(0, 5));
+            const manual = !adaJamPelajaran || manualDibuka || beda;
+
+            $('#pilih-jam-ke').toggle(adaJamPelajaran);
+            $('#manual-jam').toggle(manual);
+            $('#ringkas-jam').toggle(adaJamPelajaran && !manual);
+            $('#txt-jam').text(mulai && selesai ? mulai + ' - ' + selesai : 'pilih jam pelajaran');
+            $('#info-jam').toggle(!adaJamPelajaran && !!$('#f_kode_kelas').val())
+                .text('Jam Pelajaran untuk lokasi & lembaga kelas ini belum diatur. Isi waktu mengajar manual.');
+        }
+        $('#btn-ubah-jam').on('click', function (e) {
+            e.preventDefault();
+            manualDibuka = true;
+            aturTampilanJam();
+            $('#f_jam_mulai').focus();
+        });
+        $('#f_jam_mulai, #f_jam_selesai').on('input', function () { $('#txt-jam').text($('#f_jam_mulai').val() + ' - ' + $('#f_jam_selesai').val()); });
+        // Waktu belum terisi saat simpan -> tampilkan input dulu agar validasi browser terlihat
+        $('#btn-simpan').on('click', function () {
+            if (!$('#f_jam_mulai').val() || !$('#f_jam_selesai').val()) {
+                manualDibuka = true;
+                aturTampilanJam();
+            }
+        });
 
         // Isi otomatis jam mulai/selesai dari jam pelajaran yang dipilih
         function syncJam() {
@@ -287,6 +320,7 @@
             }
             if (mulai) $('#f_jam_mulai').val(mulai.jam_mulai.substr(0, 5));
             if (selesai) $('#f_jam_selesai').val(selesai.jam_selesai.substr(0, 5));
+            aturTampilanJam();
         }
 
         $('#f_kode_kelas').on('change', function () {
@@ -300,6 +334,7 @@
             $('#f_jadwal_id').val('');
             $('#modal-title').text('Tambah Jadwal');
             $('#btn-simpan').text('Simpan');
+            manualDibuka = false;
             loadMapel('');
             loadJamPelajaran('');
             modal.show();
@@ -311,6 +346,7 @@
             $('#f_jadwal_id').val(d.id);
             $('#modal-title').text('Edit Jadwal');
             $('#btn-simpan').text('Update');
+            manualDibuka = false;
             $('#f_nik').val(d.nik);
             $('#f_kode_kelas').val(d.kode_kelas);
             $('#f_hari').val(d.hari);
