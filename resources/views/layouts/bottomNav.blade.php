@@ -13,14 +13,26 @@
         </div>
     </a>
 
-    {{-- Absensi per mapel lewat Jadwal Mengajar --}}
-    <a href="/jadwalsaya" class="item ">
-        <div class="col">
-            <div class="action-button large">
-                <ion-icon name="camera-outline"></ion-icon>
+    @php $userNav = Auth::guard('karyawan')->user(); @endphp
+    @if ($userNav->isPetugasPiket())
+        {{-- Petugas piket: absen masuk/pulang (jam kerja) --}}
+        <a href="{{ $userNav->status_jam_kerja == 1 ? '/presensi/null/create' : '/presensi/pilihjamkerja' }}" class="item ">
+            <div class="col">
+                <div class="action-button large">
+                    <ion-icon name="camera-outline"></ion-icon>
+                </div>
             </div>
-        </div>
-    </a>
+        </a>
+    @else
+        {{-- Absensi per mapel lewat Jadwal Mengajar --}}
+        <a href="/jadwalsaya" class="item ">
+            <div class="col">
+                <div class="action-button large">
+                    <ion-icon name="camera-outline"></ion-icon>
+                </div>
+            </div>
+        </a>
+    @endif
 
     <a href="/pengajuan" class="item {{ request()->is('pengajuan') || request()->is('presensi/izin') || request()->is('izinabsen') || request()->is('izincuti') || request()->is('izinsakit') ? 'active' : '' }}">
         <div class="col">

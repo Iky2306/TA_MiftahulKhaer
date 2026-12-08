@@ -515,6 +515,10 @@
                                         href="/konfigurasi/harilibur">
                                         Konfigurasi hari libur
                                     </a>
+                                    <a class="dropdown-item  {{ request()->is(['konfigurasi/jamkerja', 'konfigurasi/jamkerjadept*']) ? 'active' : '' }}"
+                                        href="/konfigurasi/jamkerja">
+                                        Konfigurasi jam kerja petugas piket
+                                    </a>
                                     <a class="dropdown-item  {{ request()->is(['konfigurasi/admins']) ? 'active' : '' }}"
                                         href="/konfigurasi/admins">
                                         Konfigurasi data admin

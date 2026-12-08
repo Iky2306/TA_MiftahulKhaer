@@ -59,7 +59,13 @@
     .badge-belum { background-color: #edebe9; color: #605e5c; }
     .mapel-list { margin: 0; padding-left: 14px; text-align: left; }
     .mapel-list li { line-height: 1.5; }    
-    .text-left {@if ($histori->isEmpty())
+    .text-left { text-align: left !important; }
+    .text-bold { font-weight: bold; }
+    .text-danger { color: #c00000 !important; }
+    .text-success { color: #385723 !important; }
+    .empty-cell { color: #a19f9d; font-style: italic; }
+</style>
+@if ($histori->isEmpty())
     <div class="alert alert-outline-warning">
         <p class="m-0">Tidak ada data presensi untuk periode ini.</p>
     </div>
@@ -70,8 +76,8 @@
                 <tr>
                     <th style="width: 5%">No</th>
                     <th style="width: 14%">Tanggal</th>
-                    <th style="width: 11%">Mapel</th>
-                    <th style="width: 12%">Absen Pertama</th>
+                    <th style="width: 11%">{{ !empty($piket) ? 'Jam Masuk' : 'Mapel' }}</th>
+                    <th style="width: 12%">{{ !empty($piket) ? 'Jam Pulang' : 'Absen Pertama' }}</th>
                     <th style="width: 11%">Status</th>
                     <th style="width: 47%">Keterangan</th>
                 </tr>
@@ -81,12 +87,22 @@
                     <tr>
                         <td class="text-bold" style="background-color: #f3f2f1; color: #605e5c;">{{ $loop->iteration }}</td>
                         <td class="text-bold">{{ date('d-m-Y', strtotime($d->tanggal)) }}</td>
+                        @if (!empty($piket))
+                            {{-- Petugas piket: jam masuk & jam pulang --}}
+                            <td class="{{ $d->jam_pertama ? 'text-bold text-success' : 'empty-cell' }}">
+                                {{ $d->jam_pertama ? date('H:i', strtotime($d->jam_pertama)) : '-' }}
+                            </td>
+                            <td class="{{ $d->jam_out ? 'text-bold text-success' : 'empty-cell' }}">
+                                {{ $d->jam_out ? date('H:i', strtotime($d->jam_out)) : ($d->status == 'h' ? 'Belum absen' : '-') }}
+                            </td>
+                        @else
                         <td class="{{ $d->jadwal ? 'text-bold' : 'empty-cell' }}">
                             {{ $d->jadwal ? $d->hadir . '/' . $d->jadwal : '-' }}
                         </td>
                         <td class="{{ $d->jam_pertama ? 'text-bold text-success' : 'empty-cell' }}">
                             {{ $d->jam_pertama ? date('H:i', strtotime($d->jam_pertama)) : '-' }}
                         </td>
+                        @endif
 
                         @if ($d->status == 'h')
                             <td><span class="status-badge badge-h">Hadir</span></td>

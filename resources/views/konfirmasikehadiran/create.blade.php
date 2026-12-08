@@ -69,19 +69,23 @@
             @if(!empty($hari_kerja))
             <div style="background:#f0fdf4; border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:11px; color:#166534; border: 1px solid #bbf7d0;">
                 <ion-icon name="calendar-outline" style="vertical-align:middle; margin-right:4px;"></ion-icon>
-                <strong>Hari Mengajar Anda:</strong> {{ implode(', ', $hari_kerja) }}
+                <strong>{{ !empty($piket) ? 'Hari Kerja Anda' : 'Hari Mengajar Anda' }}:</strong> {{ implode(', ', $hari_kerja) }}
             </div>
             @else
             <div style="background:#fef2f2; border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:11px; color:#991b1b; border: 1px solid #fecaca;">
                 <ion-icon name="warning-outline" style="vertical-align:middle; margin-right:4px;"></ion-icon>
-                Jadwal mengajar Anda belum diatur. Silakan hubungi administrator.
+                {{ !empty($piket) ? 'Jam kerja Anda belum diatur.' : 'Jadwal mengajar Anda belum diatur.' }} Silakan hubungi administrator.
             </div>
             @endif
 
             {{-- Info Description --}}
             <div style="background:#eff6ff; border-radius:8px; padding:10px 12px; margin-bottom:14px; font-size:11px; color:#1e40af; border: 1px solid #bfdbfe;">
                 <ion-icon name="information-circle-outline" style="vertical-align:middle; margin-right:4px;"></ion-icon>
+                @if(!empty($piket))
+                Pilih tanggal saat Anda bertugas piket tetapi tidak bisa absen (lupa bawa HP, tidak ada internet, dll). Bila disetujui admin, absen masuk &amp; pulang pada tanggal tersebut otomatis terisi sesuai jam kerja.
+                @else
                 Pilih tanggal saat Anda mengajar tetapi tidak bisa absen (lupa bawa HP, tidak ada internet, dll). Bila disetujui admin, semua absen mapel pada tanggal tersebut otomatis terisi.
+                @endif
 
             </div>
 
@@ -330,6 +334,13 @@ $(document).ready(function () {
                             + (m.sudah ? ' (sudah absen)' : '') + '</span></div>';
                     });
                     $("#info-mapel").html(html).show();
+                } else if (res.piket) {
+                    // Petugas piket: tampilkan jam kerja yang akan terisi bila disetujui
+                    $("#info-mapel").html(
+                        '<div style="font-weight:700; margin-bottom:2px;">Jam kerja yang akan terisi:</div>'
+                        + '<div class="mapel-item"><span class="jam">' + $('<i>').text(jk.jam_masuk + ' - ' + jk.jam_pulang).html() + '</span>'
+                        + '<span class="nama">' + $('<i>').text(jk.nama_jam_kerja || jk.kode_jam_kerja).html() + '</span></div>'
+                    ).show();
                 }
 
                 $("#info-jadwal").show();

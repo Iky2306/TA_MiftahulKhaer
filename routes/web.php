@@ -59,6 +59,16 @@ Route::middleware(['auth:karyawan'])->group(function () {
     Route::post('/jadwalsaya/{id}/store', [\App\Http\Controllers\JadwalSayaController::class, 'store']);
     Route::get('/jadwalsaya/{id}/koreksi', [\App\Http\Controllers\JadwalSayaController::class, 'koreksi']);
     Route::post('/jadwalsaya/{id}/koreksi', [\App\Http\Controllers\JadwalSayaController::class, 'storeKoreksi']);
+
+    // Absen masuk/pulang (khusus Petugas Piket)
+    Route::get('/presensi/pilihjamkerja', [PresensiController::class, 'pilihjamkerja']);
+    Route::get('/presensi/{kode_jam_kerja}/create', [PresensiController::class, 'create']);
+    Route::post('/presensi/store', [PresensiController::class, 'store']);
+
+    // ==================== PETUGAS PIKET ====================
+    Route::get('/piket/monitoring', [\App\Http\Controllers\PiketController::class, 'monitoring'])->name('piket.monitoring');
+    Route::get('/piket/monitoring-data', [\App\Http\Controllers\PiketController::class, 'monitoringData'])->name('piket.monitoring.data');
+    Route::post('/piket/kirim-wa', [\App\Http\Controllers\PiketController::class, 'kirimWaReminder'])->name('piket.kirim_wa');
     //Edit Profile
     Route::get('/editprofile', [PresensiController::class, 'editprofile']);
     Route::post('/presensi/{nik}/updateprofile', [PresensiController::class, 'updateprofile']);
@@ -250,6 +260,15 @@ Route::group(['middleware' => ['auth:user', 'role:administrator,user']], functio
     Route::post('/karyawan/{nik}/delete', [KaryawanController::class, 'delete']);
     Route::get('/karyawan/{nik}/lockandunlocklocation', [KaryawanController::class, 'lockandunlocklocation']);
     Route::get('/karyawan/{nik}/lockandunlockfaceid', [KaryawanController::class, 'lockandunlockfaceid']);
+    Route::get('/karyawan/{nik}/lockandunlockjamkerja', [KaryawanController::class, 'lockandunlockjamkerja']);
+
+    //Konfigurasi Jam Kerja Petugas Piket (absen masuk/pulang)
+    Route::get('/konfigurasi/{nik}/setjamkerja', [KonfigurasiController::class, 'setjamkerja']);
+    Route::post('/konfigurasi/storesetjamkerja', [KonfigurasiController::class, 'storesetjamkerja']);
+    Route::post('/konfigurasi/updatesetjamkerja', [KonfigurasiController::class, 'updatesetjamkerja']);
+    Route::post('/konfigurasi/storesetjamkerjabydate', [KonfigurasiController::class, 'storesetjamkerjabydate']);
+    Route::get('/konfigurasi/{nik}/{bulan}/{tahun}/getjamkerjabydate', [KonfigurasiController::class, 'getjamkerjabydate']);
+    Route::post('/konfigurasi/deletejamkerjabydate', [KonfigurasiController::class, 'deletejamkerjabydate']);
 
     //Presensi Monitoring
 
@@ -317,6 +336,20 @@ Route::group(['middleware' => ['auth:user', 'role:administrator,user']], functio
 
     Route::get('/konfigurasi/lokasikantor', [KonfigurasiController::class, 'lokasikantor']);
     Route::post('/konfigurasi/updatelokasikantor', [KonfigurasiController::class, 'updatelokasikantor']);
+
+    Route::get('/konfigurasi/jamkerja', [KonfigurasiController::class, 'jamkerja']);
+    Route::post('/konfigurasi/storejamkerja', [KonfigurasiController::class, 'storejamkerja']);
+    Route::post('/konfigurasi/editjamkerja', [KonfigurasiController::class, 'editjamkerja']);
+    Route::post('/konfigurasi/updatejamkerja', [KonfigurasiController::class, 'updatejamkerja']);
+    Route::post('/konfigurasi/jamkerja/{kode_jam_kerja}/delete', [KonfigurasiController::class, 'deletejamkerja']);
+
+    Route::get('/konfigurasi/jamkerjadept', [KonfigurasiController::class, 'jamkerjadept']);
+    Route::get('/konfigurasi/jamkerjadept/create', [KonfigurasiController::class, 'createjamkerjadept']);
+    Route::post('/konfigurasi/jamkerjadept/store', [KonfigurasiController::class, 'storejamkerjadept']);
+    Route::get('/konfigurasi/jamkerjadept/{kode_jk_dept}/edit', [KonfigurasiController::class, 'editjamkerjadept']);
+    Route::post('/konfigurasi/jamkerjadept/{kode_jk_dept}/update', [KonfigurasiController::class, 'updatejamkerjadept']);
+    Route::get('/konfigurasi/jamkerjadept/{kode_jk_dept}/show', [KonfigurasiController::class, 'showjamkerjadept']);
+    Route::get('/konfigurasi/jamkerjadept/{kode_jk_dept}/delete', [KonfigurasiController::class, 'deletejamkerjadept']);
 
     // Konfigurasi Tema Dashboard & Leaderboard
     Route::get('/konfigurasi/temadashboard', [KonfigurasiController::class, 'temaDashboard']);

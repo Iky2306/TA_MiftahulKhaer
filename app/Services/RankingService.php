@@ -99,8 +99,8 @@ class RankingService
             $temp->addDay();
         }
 
-        // Semua guru
-        $teachers = Karyawan::all();
+        // Semua guru (petugas piket tidak ikut papan skor)
+        $teachers = Karyawan::where('kode_dept', '!=', 'PPT')->get();
         $niks = $teachers->pluck('nik')->toArray();
 
         if (empty($niks)) return collect();

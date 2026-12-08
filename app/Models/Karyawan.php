@@ -54,6 +54,14 @@ class Karyawan extends Authenticatable
 
 
     /**
+     * Cek apakah karyawan adalah Petugas Piket (absen masuk/pulang + monitoring piket)
+     */
+    public function isPetugasPiket(): bool
+    {
+        return $this->kode_dept === 'PPT';
+    }
+
+    /**
      * Cek apakah karyawan adalah Wali Kelas
      */
     public function isWaliKelas(): bool
@@ -66,6 +74,6 @@ class Karyawan extends Authenticatable
      */
     public function isGuru(): bool
     {
-        return $this->kode_dept !== '2';
+        return $this->kode_dept !== 'PPT' && $this->kode_dept !== '2';
     }
 }

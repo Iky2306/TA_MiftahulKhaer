@@ -7,7 +7,7 @@
                 <ion-icon name="chevron-back-outline"></ion-icon>
             </a>
         </div>
-        <div class="pageTitle" style="font-weight: 600; letter-spacing: 0.5px;">Riwayat Absen Mapel</div>
+        <div class="pageTitle" style="font-weight: 600; letter-spacing: 0.5px;">{{ Auth::guard('karyawan')->user()->isPetugasPiket() ? 'Riwayat Absensi' : 'Riwayat Absen Mapel' }}</div>
         <div class="right"></div>
     </div>
     <!-- * App Header -->

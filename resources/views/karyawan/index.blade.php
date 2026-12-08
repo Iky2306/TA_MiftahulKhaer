@@ -134,6 +134,21 @@
                                                         <path d="M19 18v.01" />
                                                     </svg>
                                                 </th>
+                                                <th title="Kunci Jam Kerja (Petugas Piket)">
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
+                                                        viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                                                        class="icon icon-tabler icons-tabler-outline icon-tabler-calendar-clock">
+                                                        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                                                        <path
+                                                            d="M10.5 21h-4.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v3" />
+                                                        <path d="M16 3v4" />
+                                                        <path d="M8 3v4" />
+                                                        <path d="M4 11h10" />
+                                                        <path d="M18 18m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" />
+                                                        <path d="M18 16.5v1.5l.5 .5" />
+                                                    </svg>
+                                                </th>
                                                 <th title="Status Face ID">
                                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24"
                                                         viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -213,6 +228,51 @@
                                                         @endif
                                                     </td>
                                                     <td class="text-center">
+                                                        {{-- Kunci jam kerja: hanya berlaku untuk Petugas Piket --}}
+                                                        @if ($d->kode_dept === 'PPT')
+                                                            @if ($d->status_jam_kerja == 1)
+                                                                <a href="/karyawan/{{ $d->nik }}/lockandunlockjamkerja" title="Jam kerja terkunci (sesuai konfigurasi) - klik agar piket memilih sendiri">
+                                                                    <span class=" badge bg-danger badge-sm">
+                                                                        <svg xmlns="http://www.w3.org/2000/svg"
+                                                                            class="icon icon-tabler icon-tabler-lock"
+                                                                            width="24" height="24" viewBox="0 0 24 24"
+                                                                            stroke-width="1.5" stroke="currentColor"
+                                                                            fill="none" stroke-linecap="round"
+                                                                            stroke-linejoin="round">
+                                                                            <path stroke="none" d="M0 0h24v24H0z"
+                                                                                fill="none" />
+                                                                            <path
+                                                                                d="M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-6z" />
+                                                                            <path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0 -2 0" />
+                                                                            <path d="M8 11v-4a4 4 0 1 1 8 0v4" />
+                                                                        </svg>
+                                                                    </span>
+                                                                </a>
+                                                            @else
+                                                                <a href="/karyawan/{{ $d->nik }}/lockandunlockjamkerja" title="Piket memilih jam kerja sendiri - klik untuk mengunci">
+                                                                    <span class="badge bg-success badge-sm">
+                                                                        <svg xmlns="http://www.w3.org/2000/svg"
+                                                                            class="icon icon-tabler icon-tabler-lock-open"
+                                                                            width="24" height="24" viewBox="0 0 24 24"
+                                                                            stroke-width="1.5" stroke="currentColor"
+                                                                            fill="none" stroke-linecap="round"
+                                                                            stroke-linejoin="round">
+                                                                            <path stroke="none" d="M0 0h24v24H0z"
+                                                                                fill="none" />
+                                                                            <path
+                                                                                d="M5 11m0 2a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2z" />
+                                                                            <path
+                                                                                d="M12 16m-1 0a1 1 0 1 0 2 0a1 1 0 1 0 -2 0" />
+                                                                            <path d="M8 11v-5a4 4 0 0 1 8 0" />
+                                                                        </svg>
+                                                                    </span>
+                                                                </a>
+                                                            @endif
+                                                        @else
+                                                            <span class="text-muted">-</span>
+                                                        @endif
+                                                    </td>
+                                                    <td class="text-center">
                                                         @if (($d->status_face_id ?? '1') == '1')
                                                             <a href="/karyawan/{{ $d->nik }}/lockandunlockfaceid" title="Face ID Wajib - Klik untuk Nonaktifkan">
                                                                 <span class="badge bg-danger badge-sm">
@@ -273,6 +333,26 @@
                                                                                 d="M20.385 6.585a2.1 2.1 0 0 0 -2.97 -2.97l-8.415 8.385v3h3l8.385 -8.415z">
                                                                             </path>
                                                                             <path d="M16 5l3 3"></path>
+                                                                        </svg>
+                                                                    </a>
+                                                                @endif
+
+                                                                {{-- Jam kerja absen masuk/pulang: khusus Petugas Piket --}}
+                                                                @if ($d->kode_dept === 'PPT' && Auth::guard('user')->user()?->hasRole('administrator'))
+                                                                    <a href="/konfigurasi/{{ $d->nik }}/setjamkerja"
+                                                                        class="btn btn-success btn-sm" title="Atur Jam Kerja Piket">
+                                                                        <svg xmlns="http://www.w3.org/2000/svg"
+                                                                            class="icon icon-tabler icon-tabler-settings"
+                                                                            width="24" height="24" viewBox="0 0 24 24"
+                                                                            stroke-width="2" stroke="currentColor"
+                                                                            fill="none" stroke-linecap="round"
+                                                                            stroke-linejoin="round">
+                                                                            <path stroke="none" d="M0 0h24v24H0z"
+                                                                                fill="none"></path>
+                                                                            <path
+                                                                                d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z">
+                                                                            </path>
+                                                                            <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"></path>
                                                                         </svg>
                                                                     </a>
                                                                 @endif

@@ -515,6 +515,19 @@
         <div class="card">
             <div class="card-body text-center">
                 <div class="list-menu">
+                    @if (($tipe_jabatan ?? 'guru') === 'petugas_piket')
+                        {{-- Menu Petugas Piket: Monitoring mapel hari ini --}}
+                        <div class="item-menu text-center">
+                            <div class="menu-icon">
+                                <a href="/piket/monitoring" class="primary" style="font-size: 40px;">
+                                    <ion-icon name="eye-outline"></ion-icon>
+                                </a>
+                            </div>
+                            <div class="menu-name">
+                                <span class="text-center">Monitoring</span>
+                            </div>
+                        </div>
+                    @else
                         {{-- Menu Guru: Teaching + Journal --}}
                         <div class="item-menu text-center">
                             <div class="menu-icon">
@@ -549,6 +562,7 @@
                             </div>
                         </div>
                         @endif
+                    @endif
 
 
                     {{-- Payslip — selalu tampil --}}
@@ -583,6 +597,50 @@
 
     <div class="section mt-2" id="presence-section">
         <div class="todaypresence">
+            @if (($tipe_jabatan ?? 'guru') === 'petugas_piket')
+            {{-- Petugas piket: absen masuk & pulang --}}
+            @php $absenPiketUrl = Auth::guard('karyawan')->user()->status_jam_kerja == 1 ? '/presensi/null/create' : '/presensi/pilihjamkerja'; @endphp
+            <div class="row">
+                <div class="col-6">
+                    <a href="{{ $absenPiketUrl }}" class="card gradasigreen" style="display: block;">
+                        <div class="card-body">
+                            <div class="presencecontent">
+                                <div class="iconpresence">
+                                    @if ($presensihariini && $presensihariini->foto_in)
+                                        <img src="{{ url(Storage::url('uploads/absensi/' . $presensihariini->foto_in)) }}" alt="" class="imaged w48">
+                                    @else
+                                        <ion-icon name="camera"></ion-icon>
+                                    @endif
+                                </div>
+                                <div class="presencedetail">
+                                    <h4 class="presencetitle">Absen Masuk</h4>
+                                    <span style="font-size: 11px;">{{ $presensihariini && $presensihariini->jam_in ? $presensihariini->jam_in : 'Belum Absen' }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+                <div class="col-6">
+                    <a href="{{ $absenPiketUrl }}" class="card gradasired" style="display: block;">
+                        <div class="card-body">
+                            <div class="presencecontent">
+                                <div class="iconpresence">
+                                    @if ($presensihariini && $presensihariini->jam_out && $presensihariini->foto_out)
+                                        <img src="{{ url(Storage::url('uploads/absensi/' . $presensihariini->foto_out)) }}" alt="" class="imaged w48">
+                                    @else
+                                        <ion-icon name="camera"></ion-icon>
+                                    @endif
+                                </div>
+                                <div class="presencedetail">
+                                    <h4 class="presencetitle">Absen Pulang</h4>
+                                    <span style="font-size: 11px;">{{ $presensihariini && $presensihariini->jam_out ? $presensihariini->jam_out : 'Belum Absen' }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            </div>
+            @else
             {{-- Guru: absensi per mapel --}}
             <div class="row">
                 <div class="col-6">
@@ -632,6 +690,7 @@
                     </a>
                 </div>
             </div>
+            @endif
         </div>
 
         <div id="rekappresensi">
@@ -780,9 +839,13 @@
             </div>
         </div>
 
+        @if (($tipe_jabatan ?? 'guru') === 'petugas_piket')
+            @include('dashboard._piket_ringkasan')
+        @endif
 
-        {{-- Leaderboard Section --}}
-        @if(isset($isPeriodActive) && !$isPeriodActive)
+        {{-- Leaderboard Section (tidak ditampilkan untuk Petugas Piket) --}}
+        @if (($tipe_jabatan ?? 'guru') === 'petugas_piket')
+        @elseif(isset($isPeriodActive) && !$isPeriodActive)
         <div class="divider mt-4" style="display: flex; align-items: center; text-align: center; padding: 0 16px;">
             <div style="flex: 1; height: 1px; background: linear-gradient(to right, transparent, #cbd5e1);"></div>
             <span style="padding: 0 15px; color: #64748b; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; white-space: nowrap;">

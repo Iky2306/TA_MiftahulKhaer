@@ -16,6 +16,182 @@ use Illuminate\Support\Facades\Storage;
 class PresensiController extends Controller
 {
 
+    // ==================== ABSEN MASUK / PULANG (KHUSUS PETUGAS PIKET) ====================
+    // Guru memakai absen per mapel (/jadwalsaya). Absen harian lama hanya untuk petugas piket.
+
+    /** Jam kerja petugas piket pada suatu tanggal (per tanggal → per hari → departemen/cabang). */
+    private function jamKerjaPiket($nik, $kode_dept, $kode_cabang, $tanggal)
+    {
+        return app(\App\Services\PiketService::class)->jamKerja($nik, $kode_dept, $kode_cabang, $tanggal);
+    }
+
+    /**
+     * Tanggal presensi yang berlaku: bila kemarin memakai jam kerja lintas hari dan sekarang < 08:00,
+     * absen masih dihitung untuk tanggal kemarin.
+     */
+    private function tanggalPresensiPiket($nik)
+    {
+        $hariini = date("Y-m-d");
+        $tgl_sebelumnya = date('Y-m-d', strtotime("-1 days", strtotime($hariini)));
+        $sebelumnya = DB::table('presensi')
+            ->join('jam_kerja', 'presensi.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
+            ->where('tgl_presensi', $tgl_sebelumnya)
+            ->where('nik', $nik)
+            ->first();
+
+        $lintashari = $sebelumnya != null ? $sebelumnya->lintashari : 0;
+        return ($lintashari == 1 && date("H:i") < "08:00") ? $tgl_sebelumnya : $hariini;
+    }
+
+    public function pilihjamkerja()
+    {
+        $karyawan = Auth::guard('karyawan')->user();
+        if (!$karyawan->isPetugasPiket()) {
+            return redirect('/jadwalsaya')->with('warning', 'Absen masuk/pulang khusus Petugas Piket. Guru absen per mapel di Jadwal Mengajar.');
+        }
+
+        $cekpresensi = DB::table('presensi')->where('nik', $karyawan->nik)->where('tgl_presensi', date('Y-m-d'))->first();
+        if (!empty($cekpresensi) && $cekpresensi->kode_jam_kerja) {
+            return redirect('/presensi/' . Crypt::encrypt($cekpresensi->kode_jam_kerja) . '/create');
+        }
+        $jamkerja = DB::table('jam_kerja')->orderBy('kode_jam_kerja')->get();
+        return view('presensi.pilihjamkerja', compact('jamkerja'));
+    }
+
+    public function create($kode_jam_kerja)
+    {
+        $karyawan = Auth::guard('karyawan')->user();
+        if (!$karyawan->isPetugasPiket()) {
+            return redirect('/jadwalsaya')->with('warning', 'Absen masuk/pulang khusus Petugas Piket. Guru absen per mapel di Jadwal Mengajar.');
+        }
+
+        $kode_jam_kerja = $kode_jam_kerja != "null" ? Crypt::decrypt($kode_jam_kerja) : $kode_jam_kerja;
+        $nik = $karyawan->nik;
+        $hariini = $this->tanggalPresensiPiket($nik);
+
+        $ceklibur = cekHariLiburPegawai($nik, $hariini);
+        if ($ceklibur) {
+            return view('presensi.notiflibur', ['keterangan' => $ceklibur->keterangan]);
+        }
+
+        $presensi = DB::table('presensi')->where('tgl_presensi', $hariini)->where('nik', $nik);
+        $cek = $presensi->count();
+        $datapresensi = $presensi->first();
+        $lok_kantor = DB::table('cabang')->where('kode_cabang', $karyawan->kode_cabang)->first();
+
+        $jamkerja = $kode_jam_kerja == "null"
+            ? $this->jamKerjaPiket($nik, $karyawan->kode_dept, $karyawan->kode_cabang, $hariini)
+            : DB::table('jam_kerja')->where('kode_jam_kerja', $kode_jam_kerja)->first();
+
+        if ($datapresensi != null && $datapresensi->status != "h") {
+            return view('presensi.notifizin');
+        } else if ($jamkerja == null) {
+            return view('presensi.notifjadwal');
+        }
+        return view('presensi.create', compact('cek', 'lok_kantor', 'jamkerja', 'hariini', 'kode_jam_kerja', 'karyawan'));
+    }
+
+    public function store(Request $request)
+    {
+        $karyawan = Auth::guard('karyawan')->user();
+        if (!$karyawan->isPetugasPiket()) {
+            echo "error|Absen masuk/pulang khusus Petugas Piket|in";
+            return;
+        }
+
+        $kode_jam_kerja = $request->kode_jam_kerja;
+        $nik = $karyawan->nik;
+        $status_location = $karyawan->status_location;
+        $kode_cabang = $karyawan->kode_cabang;
+        $tgl_presensi = $this->tanggalPresensiPiket($nik);
+
+        $ceklibur = cekHariLiburPegawai($nik, $tgl_presensi);
+        if ($ceklibur) {
+            echo "error|Maaf, Hari ini adalah Hari Libur (" . $ceklibur->keterangan . ")|in";
+            return;
+        }
+
+        $jam = date("H:i:s");
+        $lok_kantor = DB::table('cabang')->where('kode_cabang', $kode_cabang)->first();
+        $lok = explode(",", $lok_kantor->lokasi_cabang);
+        $lokasi = $request->lokasi;
+        $lokasiuser = explode(",", $lokasi);
+        $jarak = $this->distance($lok[0], $lok[1], $lokasiuser[0], $lokasiuser[1] ?? 0);
+        $radius = round($jarak["meters"]);
+
+        $jamkerja = $kode_jam_kerja == "null"
+            ? $this->jamKerjaPiket($nik, $karyawan->kode_dept, $kode_cabang, $tgl_presensi)
+            : DB::table('jam_kerja')->where('kode_jam_kerja', $kode_jam_kerja)->first();
+        if (!$jamkerja) {
+            echo "error|Jam kerja Anda hari ini belum diatur, hubungi admin|in";
+            return;
+        }
+
+        $presensi = DB::table('presensi')->where('tgl_presensi', $tgl_presensi)->where('nik', $nik);
+        $cek = $presensi->count();
+        $datapresensi = $presensi->first();
+        $ket = $cek > 0 ? "out" : "in";
+
+        $image_parts = explode(";base64", $request->image);
+        $image_base64 = base64_decode($image_parts[1] ?? '');
+        $fileName = $nik . "-" . $tgl_presensi . "-" . $ket . ".png";
+        $file = "public/uploads/absensi/" . $fileName;
+
+        if ($status_location == 1 && $radius > $lok_kantor->radius_cabang) {
+            echo "error|Maaf Anda Berada Diluar Radius, Jarak Anda " . $radius . " meter dari Kantor|radius";
+        } elseif ($cek > 0) {
+            // Absen Pulang: boleh kapan saja setelah absen masuk
+            if (!empty($datapresensi->jam_out)) {
+                echo "error|Anda Sudah Melakukan Absen Pulang Sebelumnya ! |out";
+            } else {
+                $update = DB::table('presensi')->where('tgl_presensi', $tgl_presensi)->where('nik', $nik)->update([
+                    'jam_out' => $jam,
+                    'foto_out' => $fileName,
+                    'lokasi_out' => $lokasi,
+                ]);
+                if ($update) {
+                    echo "success|Terimkasih, Hati Hati Di Jalan|out";
+                    Storage::put($file, $image_base64);
+                } else {
+                    echo "error|Maaf Gagal absen, Hubungi admin|out";
+                }
+            }
+        } elseif ($jam < $jamkerja->jam_masuk) {
+            echo "error|Maaf Belum Waktunya Melakukan Absensi, Absen Masuk Dibuka Jam " . $jamkerja->jam_masuk . "|in";
+        } elseif ($jamkerja->jam_pulang > $jamkerja->jam_masuk && $jam > $jamkerja->jam_pulang) {
+            // Batas absen masuk = jam pulang (tidak berlaku untuk jam kerja yang melewati tengah malam)
+            echo "error|Maaf Waktu Untuk Absen Masuk Sudah Habis (Batas: " . $jamkerja->jam_pulang . ")|in";
+        } else {
+            $simpan = DB::table('presensi')->insert([
+                'nik' => $nik,
+                'tgl_presensi' => $tgl_presensi,
+                'jam_in' => $jam,
+                'foto_in' => $fileName,
+                'lokasi_in' => $lokasi,
+                'kode_jam_kerja' => $jamkerja->kode_jam_kerja,
+                'status' => 'h',
+            ]);
+            if ($simpan) {
+                echo "success|Terimkasih, selamat bekerja|in";
+                Storage::put($file, $image_base64);
+            } else {
+                echo "error|Maaf Gagal absen, Hubungi Tim It|in";
+            }
+        }
+    }
+
+    //Menghitung Jarak
+    function distance($lat1, $lon1, $lat2, $lon2)
+    {
+        $theta = $lon1 - $lon2;
+        $miles = (sin(deg2rad($lat1)) * sin(deg2rad($lat2))) + (cos(deg2rad($lat1)) * cos(deg2rad($lat2)) * cos(deg2rad($theta)));
+        $miles = acos(min(1, max(-1, $miles)));
+        $miles = rad2deg($miles);
+        $miles = $miles * 60 * 1.1515;
+        $meters = $miles * 1.609344 * 1000;
+        return compact('meters');
+    }
+
     public function editprofile()
     {
         $nik = Auth::guard('karyawan')->user()->nik;
@@ -81,6 +257,31 @@ class PresensiController extends Controller
 
         $dari = sprintf('%04d-%02d-01', (int) $tahun, (int) $bulan);
         $sampai = min(date('Y-m-t', strtotime($dari)), date('Y-m-d'));
+
+        // Petugas piket: riwayat absen masuk/pulang (tabel presensi)
+        if (Auth::guard('karyawan')->user()->isPetugasPiket()) {
+            $histori = DB::table('presensi')
+                ->select('presensi.tgl_presensi', 'presensi.status', 'presensi.jam_in', 'presensi.jam_out', 'nama_jam_kerja', 'keterangan', 'doc_sid')
+                ->leftJoin('jam_kerja', 'presensi.kode_jam_kerja', '=', 'jam_kerja.kode_jam_kerja')
+                ->leftJoin('pengajuan_izin', 'presensi.kode_izin', '=', 'pengajuan_izin.kode_izin')
+                ->where('presensi.nik', $nik)
+                ->whereBetween('tgl_presensi', [$dari, date('Y-m-t', strtotime($dari))])
+                ->orderBy('tgl_presensi')
+                ->get()
+                ->map(fn ($p) => (object) [
+                    'tanggal'     => $p->tgl_presensi,
+                    'status'      => $p->status ?: 'h',
+                    'hadir'       => 0,
+                    'jadwal'      => 0,
+                    'jam_pertama' => $p->jam_in,
+                    'jam_out'     => $p->jam_out,
+                    'mapel'       => $p->nama_jam_kerja ? ['Jam kerja: ' . $p->nama_jam_kerja] : [],
+                    'keterangan'  => $p->keterangan,
+                    'doc_sid'     => $p->doc_sid,
+                ]);
+            $piket = true;
+            return view('presensi.gethistori', compact('histori', 'piket'));
+        }
 
         // Data presensi lama (izin/sakit/cuti & riwayat sebelum absen per mapel)
         $presensiLama = DB::table('presensi')

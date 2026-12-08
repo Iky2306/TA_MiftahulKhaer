@@ -96,11 +96,26 @@ class DashboardController extends Controller
         $periodMessage = $rankingData['periodMessage'] ?? '';
 
 
+        // Petugas piket: absen masuk/pulang & ringkasan monitoring mapel (tanpa papan skor)
+        $tipe_jabatan = Auth::guard('karyawan')->user()->isPetugasPiket() ? 'petugas_piket' : 'guru';
+        $presensihariini = null;
+        $ringkasanPiket = null;
+        if ($tipe_jabatan === 'petugas_piket') {
+            $presensihariini = DB::table('presensi')->where('nik', $nik)->where('tgl_presensi', $hariini)->first();
+
+            $r = app(\App\Services\PiketService::class)->monitoring($kode_cabang, $hariini)['ringkasan'];
+            $ringkasanPiket = (object) [
+                'total' => $r['total'],
+                'hadir' => $r['hadir'],
+                'belum' => $r['berlangsung'] + $r['terlewat'],
+            ];
+        }
+
         // Check if current user is Wali Kelas
         $kelasWali = DB::table('master_kelas')->where('wali_kelas_nik', $nik)->get();
         $isWaliKelas = $kelasWali->isNotEmpty();
 
-        return view('dashboard.dashboard', compact('mapelHariIni', 'namabulan', 'bulanini', 'tahunini', 'rekappresensi', 'cabang', 'departemen', 'tema', 'pengumuman', 'topTeachers', 'userRank', 'isPeriodActive', 'periodMessage', 'isWaliKelas', 'kelasWali'));
+        return view('dashboard.dashboard', compact('mapelHariIni', 'namabulan', 'bulanini', 'tahunini', 'rekappresensi', 'cabang', 'departemen', 'tema', 'pengumuman', 'topTeachers', 'userRank', 'isPeriodActive', 'periodMessage', 'isWaliKelas', 'kelasWali', 'tipe_jabatan', 'presensihariini', 'ringkasanPiket'));
     }
 
     public function dashboardadmin()
