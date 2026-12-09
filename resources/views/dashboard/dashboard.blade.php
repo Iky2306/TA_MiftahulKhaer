@@ -549,19 +549,6 @@
                                 <span class="text-center">E-Jurnal</span>
                             </div>
                         </div>
-
-                        @if(!empty($isWaliKelas) && $isWaliKelas)
-                        <div class="item-menu text-center">
-                            <div class="menu-icon">
-                                <a href="/guru/walikelas/monitoring" class="primary" style="font-size: 40px;">
-                                    <ion-icon name="school-outline"></ion-icon>
-                                </a>
-                            </div>
-                            <div class="menu-name">
-                                <span class="text-center">Kelasku</span>
-                            </div>
-                        </div>
-                        @endif
                     @endif
 
 

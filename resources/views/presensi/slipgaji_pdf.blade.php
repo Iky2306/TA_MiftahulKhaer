@@ -137,27 +137,6 @@
                 <td>Tunjangan Jabatan</td>
                 <td class="amount">Rp. {{ number_format($data->tunjangan_jabatan, 0, ',', '.') }}</td>
             </tr>
-        @elseif($type == 'pengabdian')
-            <tr>
-                <td>Honorarium ({{ $data->honorarium_wkt }} x {{ number_format($data->honorarium_stn, 0, ',', '.') }})</td>
-                <td class="amount">Rp. {{ number_format($data->jml_honorarium, 0, ',', '.') }}</td>
-            </tr>
-            <tr>
-                <td>Kehadiran ({{ $data->hadir }} hari x {{ number_format($data->kehadiran_stn, 0, ',', '.') }})</td>
-                <td class="amount">Rp. {{ number_format($data->jml_kehadiran, 0, ',', '.') }}</td>
-            </tr>
-            <tr>
-                <td>Tunjangan Jabatan</td>
-                <td class="amount">Rp. {{ number_format($data->tunjangan_jabatan ?? 0, 0, ',', '.') }}</td>
-            </tr>
-            <tr>
-                <td>Tunjangan Pengabdian</td>
-                <td class="amount">Rp. {{ number_format($data->tunjangan_pengabdian ?? 0, 0, ',', '.') }}</td>
-            </tr>
-            <tr>
-                <td>Tunjangan Lainnya</td>
-                <td class="amount">Rp. {{ number_format($data->tunjangan_lainnya ?? 0, 0, ',', '.') }}</td>
-            </tr>
         @endif
         <tr class="total-row">
             <td>TOTAL PENDAPATAN</td>
@@ -175,19 +154,6 @@
             <tr>
                 <td>Potongan Lain-lain</td>
                 <td class="amount">Rp. {{ number_format($data->potongan, 0, ',', '.') }}</td>
-            </tr>
-        @elseif($type == 'pengabdian')
-            <tr>
-                <td>Dana Sosial</td>
-                <td class="amount">Rp. {{ number_format($data->potongan_dansos ?? 0, 0, ',', '.') }}</td>
-            </tr>
-            <tr>
-                <td>Potongan FPMK</td>
-                <td class="amount">Rp. {{ number_format($data->potongan_fpmk ?? 0, 0, ',', '.') }}</td>
-            </tr>
-            <tr>
-                <td>Potongan Lainnya</td>
-                <td class="amount">Rp. {{ number_format($data->potongan_lainnya ?? 0, 0, ',', '.') }}</td>
             </tr>
         @endif
         <tr class="total-row">

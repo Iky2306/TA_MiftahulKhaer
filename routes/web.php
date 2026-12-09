@@ -16,9 +16,7 @@ use App\Http\Controllers\PresensiController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\GuruController;
 use App\Http\Controllers\JurnalController;
-use App\Http\Controllers\WaliKelasController;
 use App\Http\Controllers\MasterKelasController;
-use App\Http\Controllers\MasterSiswaController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\JadwalMengajarController;
 // use App\Http\Controllers\FakeGPSController;
@@ -130,13 +128,6 @@ Route::middleware(['auth:karyawan'])->group(function () {
     Route::get('/guru/jurnal/cetak-pdf', [JurnalController::class, 'cetakPdf']);
     Route::get('/guru/jurnal/{id}/show', [JurnalController::class, 'show']);
 
-    // Monitoring Wali Kelas (Kelasku Hub & Sub-Menu)
-    Route::get('/guru/walikelas/monitoring', [WaliKelasController::class, 'index']);
-    Route::get('/guru/walikelas/jurnal', [WaliKelasController::class, 'jurnal']);
-    Route::get('/guru/walikelas/siswa', [WaliKelasController::class, 'siswa']);
-    Route::get('/guru/walikelas/siswa/export-pdf', [WaliKelasController::class, 'exportSiswaPdf']);
-    Route::get('/guru/walikelas/siswa/export-excel', [WaliKelasController::class, 'exportSiswaExcel']);
-
     // Fallback GET → redirect (hindari error 405 di WebView saat tekan back)
     Route::get('/guru/jurnal/scan-process', fn() => redirect('/guru/jurnal/create'));
     Route::get('/guru/jurnal/store', fn() => redirect('/guru/jurnal'));
@@ -226,20 +217,6 @@ Route::group(['middleware' => ['auth:user', 'role:administrator|staff,user']], f
     Route::post('/departemen/{kode_dept}/update', [DepartemenController::class, 'update']);
     Route::post('/departemen/{kode_dept}/delete', [DepartemenController::class, 'delete']);
 
-    /** ==================== PAYROLL PENGABDIAN ==================== **/
-    Route::prefix('payroll')->name('payroll.')->group(function () {
-        Route::get('/pengabdian', [PayrollController::class, 'pengabdianData'])->name('pengabdian.data_pengabdian');
-        Route::post('/pengabdian/store', [PayrollController::class, 'pengabdianStore'])->name('pengabdian.store');
-        Route::get('/pengabdian/edit/{id}', [PayrollController::class, 'pengabdianEdit'])->name('pengabdian.edit');
-        Route::put('/pengabdian/update/{id}', [PayrollController::class, 'pengabdianUpdate'])->name('pengabdian.update');
-        Route::delete('/pengabdian/delete/{id}', [PayrollController::class, 'pengabdianDelete'])->name('pengabdian.delete');
-        Route::get('/pengabdian/rekap', [PayrollController::class, 'rekapPengabdian'])->name('pengabdian.rekap');
-        Route::get('/pengabdian/cetak', [PayrollController::class, 'cetakPengabdian'])->name('pengabdian.cetak');
-        Route::get('/pengabdian/slipgaji', [PayrollController::class, 'slipgajiPengabdian'])->name('pengabdian.slipgaji');
-        Route::get('/pengabdian/pdf', [PayrollController::class, 'pdfPengabdian'])->name('pengabdian.pdf');
-        Route::get('/pengabdian/excel', [PayrollController::class, 'excelPengabdian'])->name('pengabdian.excel');
-    });
-
     Route::post('/payroll/hitung', [PayrollController::class, 'hitungGaji'])->name('payroll.hitung');
     Route::post('/payroll/rekapbulanan', [PayrollController::class, 'rekapBulanan'])->name('payroll.rekapbulanan');
 
@@ -305,19 +282,6 @@ Route::group(['middleware' => ['auth:user', 'role:administrator,user']], functio
     Route::post('/panel/jadwalmengajar/{id}/delete', [JadwalMengajarController::class, 'delete']);
 
     // Koreksi Absen Mapel (guru lupa absen) - persetujuan admin
-
-    // Master Siswa
-    Route::get('/panel/mastersiswa', [MasterSiswaController::class, 'index']);
-    Route::get('/panel/mastersiswa/get-by-kelas/{kode_kelas}', [MasterSiswaController::class, 'getSiswaByKelas']);
-    Route::get('/panel/mastersiswa/count-by-kelas/{kode_kelas}', [MasterSiswaController::class, 'countSiswaByKelas']);
-    Route::get('/panel/mastersiswa/export-excel', [MasterSiswaController::class, 'exportExcel']);
-    Route::get('/panel/mastersiswa/export-pdf', [MasterSiswaController::class, 'exportPdf']);
-    Route::post('/panel/mastersiswa/store', [MasterSiswaController::class, 'store']);
-    Route::post('/panel/mastersiswa/update', [MasterSiswaController::class, 'update']);
-    Route::post('/panel/mastersiswa/bulk-promote', [MasterSiswaController::class, 'bulkPromote']);
-    Route::post('/panel/mastersiswa/{id}/delete', [MasterSiswaController::class, 'delete']);
-    Route::get('/panel/mastersiswa/template', [MasterSiswaController::class, 'downloadTemplate']);
-    Route::post('/panel/mastersiswa/import', [MasterSiswaController::class, 'import']);
 
     // Laporan Jurnal (Administrator)
 

@@ -265,12 +265,6 @@
                                         href="/panel/jampelajaran">
                                         Jam Pelajaran
                                     </a>
-                                    {{-- 
-                                    <a class="dropdown-item {{ request()->is(['panel/mastersiswa']) ? 'active' : '' }}"
-                                        href="/panel/mastersiswa">
-                                        Data Siswa
-                                    </a>
-                                    --}}
 
                                     <!-- <a class="dropdown-item {{ request()->is(['departemen']) ? 'active' : '' }}"
                                         href="/departemen">
@@ -394,10 +388,10 @@
                 </li>
                 @endrole
                 @role('staff', 'user')
-<li class="nav-item dropdown {{ request()->is(['payroll', 'payroll/guru*', 'payroll/petugas*', 'payroll/pengabdian*']) ? 'show' : '' }}">
-    <a class="nav-link dropdown-toggle {{ request()->is(['payroll', 'payroll/guru*', 'payroll/petugas*', 'payroll/pengabdian*']) ? 'show' : '' }}"
+<li class="nav-item dropdown {{ request()->is(['payroll', 'payroll/guru*', 'payroll/petugas*']) ? 'show' : '' }}">
+    <a class="nav-link dropdown-toggle {{ request()->is(['payroll', 'payroll/guru*', 'payroll/petugas*']) ? 'show' : '' }}"
         href="#navbar-payroll" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button"
-        aria-expanded="{{ request()->is(['payroll', 'payroll/guru*', 'payroll/petugas*', 'payroll/pengabdian*']) ? 'true' : 'false' }}">
+        aria-expanded="{{ request()->is(['payroll', 'payroll/guru*', 'payroll/petugas*']) ? 'true' : 'false' }}">
         <span class="nav-link-icon d-md-none d-lg-inline-block">
             <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-currency-dollar" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
                 <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
@@ -410,7 +404,7 @@
         </span>
     </a>
 
-    <div class="dropdown-menu {{ request()->is(['payroll', 'payroll/guru*', 'payroll/petugas*', 'payroll/pengabdian*']) ? 'show' : '' }}">
+    <div class="dropdown-menu {{ request()->is(['payroll', 'payroll/guru*', 'payroll/petugas*']) ? 'show' : '' }}">
         <div class="dropdown-menu-columns">
             <div class="dropdown-menu-column">
 
@@ -438,25 +432,6 @@
                         </a>
                     </div>
                 </div>
-
-                {{-- 
-                <div class="dropdown {{ request()->is(['payroll/pengabdian*']) ? 'show' : '' }}">
-                    <a class="dropdown-item dropdown-toggle {{ request()->is(['payroll/pengabdian*']) ? 'show' : '' }}" 
-                       href="#" data-bs-toggle="dropdown" data-bs-auto-close="outside">
-                        Pengabdian
-                    </a>
-                    <div class="dropdown-menu {{ request()->is(['payroll/pengabdian*']) ? 'show' : '' }}">
-                        <a class="dropdown-item {{ request()->is(['payroll/pengabdian']) ? 'active' : '' }}" 
-                           href="{{ route('payroll.pengabdian.data_pengabdian') }}">
-                            Data Pengabdian
-                        </a>
-                        <a class="dropdown-item {{ request()->is(['payroll/pengabdian/rekap']) ? 'active' : '' }}" 
-                           href="{{ route('payroll.pengabdian.rekap') }}">
-                            Rekap Gaji
-                        </a>
-                    </div>
-                </div>
-                --}}
 
 
             </div>

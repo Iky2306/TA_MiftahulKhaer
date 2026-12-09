@@ -286,27 +286,6 @@
                         <td class="item-name">Tunjangan Jabatan</td>
                         <td class="amount">{{ number_format($data->tunjangan_jabatan, 0, ',', '.') }}</td>
                     </tr>
-                @elseif($type == 'pengabdian')
-                    <tr>
-                        <td class="item-name">Honorarium ({{ $data->honorarium_wkt }} x {{ number_format($data->honorarium_stn, 0, ',', '.') }})</td>
-                        <td class="amount">{{ number_format($data->jml_honorarium, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="item-name">Tunjangan Kehadiran ({{ $data->hadir }} hari x {{ number_format($data->kehadiran_stn, 0, ',', '.') }})</td>
-                        <td class="amount">{{ number_format($data->jml_kehadiran, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="item-name">Tunjangan Jabatan</td>
-                        <td class="amount">{{ number_format($data->tunjangan_jabatan ?? 0, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="item-name">Tunjangan Pengabdian</td>
-                        <td class="amount">{{ number_format($data->tunjangan_pengabdian ?? 0, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="item-name">Tunjangan Lainnya</td>
-                        <td class="amount">{{ number_format($data->tunjangan_lainnya ?? 0, 0, ',', '.') }}</td>
-                    </tr>
                 @endif
                     <tr class="total-row">
                         <td class="item-name">TOTAL PENDAPATAN</td>
@@ -325,19 +304,6 @@
                     <tr>
                         <td class="item-name">Potongan Lainnya</td>
                         <td class="amount">{{ number_format($data->potongan, 0, ',', '.') }}</td>
-                    </tr>
-                @elseif($type == 'pengabdian')
-                    <tr>
-                        <td class="item-name">Dana Sosial (Dansos)</td>
-                        <td class="amount">{{ number_format($data->potongan_dansos ?? 0, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="item-name">Potongan FPMK</td>
-                        <td class="amount">{{ number_format($data->potongan_fpmk ?? 0, 0, ',', '.') }}</td>
-                    </tr>
-                    <tr>
-                        <td class="item-name">Potongan Lainnya</td>
-                        <td class="amount">{{ number_format($data->potongan_lainnya ?? 0, 0, ',', '.') }}</td>
                     </tr>
                 @endif
                     <tr class="total-row">

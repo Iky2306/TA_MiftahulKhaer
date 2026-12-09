@@ -62,14 +62,6 @@ class Karyawan extends Authenticatable
     }
 
     /**
-     * Cek apakah karyawan adalah Wali Kelas
-     */
-    public function isWaliKelas(): bool
-    {
-        return $this->kode_dept === '2';
-    }
-
-    /**
      * Cek apakah karyawan adalah Guru biasa
      */
     public function isGuru(): bool

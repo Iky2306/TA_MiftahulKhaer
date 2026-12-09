@@ -89,7 +89,6 @@
                             <th>Nama Kelas</th>
                             <th>Lembaga</th>
                             <th>Lokasi Sekolah</th>
-                            {{-- <th>Wali Kelas</th> --}}
                             <th>Aksi</th>
                         </tr>
                     </thead>
@@ -106,15 +105,6 @@
                                     <span class="badge bg-secondary-lt">Belum diset</span>
                                 @endif
                             </td>
-                            {{-- 
-                            <td>
-                                @if($k->waliKelas)
-                                    <span class="badge bg-green-lt">{{ $k->waliKelas->nama_lengkap }}</span>
-                                @else
-                                    <span class="badge bg-secondary-lt">Belum ditentukan</span>
-                                @endif
-                            </td>
-                            --}}
                             <td>
                                 <a href="/panel/masterkelas/{{ $k->kode_kelas }}/mapel" class="btn btn-info btn-sm">Mata Pelajaran ({{ $k->mapels->count() }})</a>
                                 <a href="/panel/masterkelas/{{ $k->kode_kelas }}/preview-qr" target="_blank" class="btn btn-dark btn-sm">Cetak QR</a>
@@ -124,7 +114,6 @@
                                        data-nama="{{ $k->nama_kelas }}" 
                                        data-lembaga="{{ $k->lembaga }}"
                                        data-cabang="{{ $k->kode_cabang }}"
-                                       data-walikelas="{{ $k->wali_kelas_nik }}"
                                        data-bs-toggle="modal" data-bs-target="#modal-edit">Edit</a>
                                     <form action="/panel/masterkelas/{{ $k->kode_kelas }}/delete" method="POST" onsubmit="return confirm('Yakin hapus kelas ini?');" style="display:inline-block;">
                                         @csrf
@@ -183,17 +172,6 @@
                         <label class="form-label">Nama Kelas</label>
                         <input type="text" class="form-control" name="nama_kelas" placeholder="Cth: X IPA, X MPLB" required>
                     </div>
-                    {{-- 
-                    <div class="mb-3">
-                        <label class="form-label">Wali Kelas <span class="text-muted small">(Opsional)</span></label>
-                        <select name="wali_kelas_nik" class="form-select">
-                            <option value="">-- Pilih Wali Kelas --</option>
-                            @foreach ($gurus as $g)
-                                <option value="{{ $g->nik }}">{{ $g->nama_lengkap }} ({{ $g->nik }})</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    --}}
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button>
@@ -240,17 +218,6 @@
                             @endforeach
                         </select>
                     </div>
-                    {{-- 
-                    <div class="mb-3">
-                        <label class="form-label">Wali Kelas</label>
-                        <select name="wali_kelas_nik" id="edit_wali_kelas_nik" class="form-select">
-                            <option value="">-- Belum Ditentukan --</option>
-                            @foreach ($gurus as $g)
-                                <option value="{{ $g->nik }}">{{ $g->nama_lengkap }} ({{ $g->nik }})</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    --}}
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn me-auto" data-bs-dismiss="modal">Batal</button>
@@ -271,7 +238,6 @@
                 document.getElementById('edit_nama_kelas').value = this.getAttribute('data-nama');
                 document.getElementById('edit_lembaga').value = this.getAttribute('data-lembaga');
                 document.getElementById('edit_kode_cabang').value = this.getAttribute('data-cabang') || '';
-                document.getElementById('edit_wali_kelas_nik').value = this.getAttribute('data-walikelas') || '';
             });
         });
 

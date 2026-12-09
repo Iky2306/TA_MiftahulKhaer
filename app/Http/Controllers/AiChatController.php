@@ -44,7 +44,6 @@ class AiChatController extends Controller
                 . "- Mengatasi Gagal Absen: Cek koneksi internet, pastikan GPS HP aktif & diizinkan di browser, bersihkan cache browser jika kamera tidak muncul, atau hubungi admin jika di luar radius.\n"
                 . "- E-Jurnal KBM: Klik menu 'E-Jurnal' di dashboard > pilih kelas & mapel > isi rangkuman materi pembelajaran & jumlah siswa hadir > simpan.\n"
                 . "- Status Mengajar: Klik menu 'Status Mengajar' di dashboard untuk melihat rincian jadwal ngajar harian & durasi jam kerja.\n"
-                . "- Fitur Kelasku (Wali Kelas): Khusus Wali Kelas untuk memantau data dan kehadiran siswa kelas binaan.\n"
                 . "- Pengajuan Izin/Sakit/Cuti: Pilih menu 'Pengajuan' di navigasi bawah > pilih jenis izin > isi tanggal & alasan > lampirkan surat dokter/berkas > submit.\n"
                 . "- Riwayat & Rekap: Pilih menu 'Riwayat' di navigasi bawah > filter bulan & tahun untuk melihat absen per mapel setiap hari.\n"
                 . "- Slip Gaji: Pilih menu 'Slip Gaji' di dashboard untuk melihat rincian honorarium bulanan dan cetak slip.\n"

@@ -155,11 +155,6 @@ class RankingService
             ->get()
             ->keyBy('karyawan_nik');
 
-        $pengabdianMap = DB::table('pengabdian')
-            ->select('nik', 'honorarium_wkt')
-            ->get()
-            ->keyBy('nik');
-
         $individualSchedules = Setjamkerja::whereIn('nik', $niks)->get()->groupBy('nik');
         
         $deptCombos = $teachers->unique(function($item){ return $item->kode_dept . $item->kode_cabang; });
@@ -197,13 +192,10 @@ class RankingService
             $jrnMinutes = $jrnRecord->total_minutes ?? 0;
 
             $guruRecord = $guruMap->get($teacher->nik);
-            $pengabdianRecord = $pengabdianMap->get($teacher->nik);
 
-            // Jam mengajar diambil dari Data Guru (jam_mengajar) atau Data Pengabdian (honorarium_wkt) secara eksklusif
+            // Jam mengajar diambil dari Data Guru (jam_mengajar)
             if ($guruRecord && (int)$guruRecord->jam_mengajar > 0) {
                 $totalJamMengajar = (int)$guruRecord->jam_mengajar;
-            } elseif ($pengabdianRecord && (int)$pengabdianRecord->honorarium_wkt > 0) {
-                $totalJamMengajar = (int)$pengabdianRecord->honorarium_wkt;
             } else {
                 $totalJamMengajar = 0;
             }

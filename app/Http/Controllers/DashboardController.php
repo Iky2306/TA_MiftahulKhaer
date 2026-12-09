@@ -111,11 +111,7 @@ class DashboardController extends Controller
             ];
         }
 
-        // Check if current user is Wali Kelas
-        $kelasWali = DB::table('master_kelas')->where('wali_kelas_nik', $nik)->get();
-        $isWaliKelas = $kelasWali->isNotEmpty();
-
-        return view('dashboard.dashboard', compact('mapelHariIni', 'namabulan', 'bulanini', 'tahunini', 'rekappresensi', 'cabang', 'departemen', 'tema', 'pengumuman', 'topTeachers', 'userRank', 'isPeriodActive', 'periodMessage', 'isWaliKelas', 'kelasWali', 'tipe_jabatan', 'presensihariini', 'ringkasanPiket'));
+        return view('dashboard.dashboard', compact('mapelHariIni', 'namabulan', 'bulanini', 'tahunini', 'rekappresensi', 'cabang', 'departemen', 'tema', 'pengumuman', 'topTeachers', 'userRank', 'isPeriodActive', 'periodMessage', 'tipe_jabatan', 'presensihariini', 'ringkasanPiket'));
     }
 
     public function dashboardadmin()

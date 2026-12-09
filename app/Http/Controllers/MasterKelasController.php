@@ -13,7 +13,6 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Barryvdh\DomPDF\Facade\Pdf;
 
-use App\Models\Karyawan;
 
 class MasterKelasController extends Controller
 {
@@ -37,11 +36,10 @@ class MasterKelasController extends Controller
             });
         }
 
-        $kelas = $query->with('waliKelas')->orderBy('kode_kelas')->get();
+        $kelas = $query->orderBy('kode_kelas')->get();
         $cabang = DB::table('cabang')->orderBy('kode_cabang')->get();
-        $gurus = Karyawan::orderBy('nama_lengkap')->get();
 
-        return view('masterkelas.index', compact('kelas', 'cabang', 'gurus'));
+        return view('masterkelas.index', compact('kelas', 'cabang'));
     }
 
     public function generateCode(Request $request)
@@ -90,7 +88,6 @@ class MasterKelasController extends Controller
                 'nama_kelas' => $request->nama_kelas,
                 'lembaga' => $request->lembaga,
                 'kode_cabang' => $request->kode_cabang,
-                'wali_kelas_nik' => $request->wali_kelas_nik,
                 'qr_token' => Str::uuid()->toString()
             ]);
             return redirect('/panel/masterkelas')->with(['success' => 'Data Kelas Tersimpan']);
@@ -109,8 +106,7 @@ class MasterKelasController extends Controller
             MasterKelas::where('kode_kelas', $kode_kelas)->update([
                 'nama_kelas' => $nama_kelas,
                 'lembaga' => $lembaga,
-                'kode_cabang' => $request->kode_cabang,
-                'wali_kelas_nik' => $request->wali_kelas_nik
+                'kode_cabang' => $request->kode_cabang
             ]);
             return redirect('/panel/masterkelas')->with(['success' => 'Data Kelas Berhasil Diupdate']);
         } catch (\Exception $e) {

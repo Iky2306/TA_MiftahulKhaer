@@ -992,30 +992,7 @@ public function cetaklaporanjurnal(Request $request)
             $data->total_deductions = $guru->dana_sosial + $guru->simpanan_koperasi + $guru->potongan;
             $data->total_gaji = $data->total_earnings - $data->total_deductions;
         } else {
-            // Cek apakah Pengabdian
-            $pengabdian = DB::table('pengabdian')
-                ->join('karyawan', 'pengabdian.nik', '=', 'karyawan.nik')
-                ->where('pengabdian.nik', $nik)
-                ->first();
-
-            if ($pengabdian) {
-                $type = 'pengabdian';
-                $hadir = DB::table('presensi')
-                    ->where('nik', $nik)
-                    ->whereBetween('tgl_presensi', [$dari, $sampai])
-                    ->where('status', 'h')
-                    ->count();
-
-                $data = $pengabdian;
-                $data->hadir = $hadir;
-                $data->jml_honorarium = $pengabdian->honorarium_wkt * $pengabdian->honorarium_stn;
-                $data->jml_kehadiran = $hadir * $pengabdian->kehadiran_stn;
-                $data->total_earnings = ($pengabdian->tunjangan_jabatan ?? 0) + ($pengabdian->tunjangan_pengabdian ?? 0) + ($pengabdian->tunjangan_lainnya ?? 0) + $data->jml_honorarium + $data->jml_kehadiran;
-                $data->total_deductions = ($pengabdian->potongan_dansos ?? 0) + ($pengabdian->potongan_fpmk ?? 0) + ($pengabdian->potongan_lainnya ?? 0);
-                $data->total_gaji = $data->total_earnings - $data->total_deductions;
-            } else {
-                return \Illuminate\Support\Facades\Redirect::back()->with(['error' => 'Data Payroll tidak ditemukan untuk NIK ini.']);
-            }
+            return \Illuminate\Support\Facades\Redirect::back()->with(['error' => 'Data Payroll tidak ditemukan untuk NIK ini.']);
         }
 
         return view('presensi.slipgaji', compact('type', 'data', 'bulan', 'tahun', 'namabulan', 'nik'));
@@ -1061,30 +1038,7 @@ public function cetaklaporanjurnal(Request $request)
             $data->total_deductions = $guru->dana_sosial + $guru->simpanan_koperasi + $guru->potongan;
             $data->total_gaji = $data->total_earnings - $data->total_deductions;
         } else {
-            // Cek apakah Pengabdian
-            $pengabdian = DB::table('pengabdian')
-                ->join('karyawan', 'pengabdian.nik', '=', 'karyawan.nik')
-                ->where('pengabdian.nik', $nik)
-                ->first();
-
-            if ($pengabdian) {
-                $type = 'pengabdian';
-                $hadir = DB::table('presensi')
-                    ->where('nik', $nik)
-                    ->whereBetween('tgl_presensi', [$dari, $sampai])
-                    ->where('status', 'h')
-                    ->count();
-
-                $data = $pengabdian;
-                $data->hadir = $hadir;
-                $data->jml_honorarium = $pengabdian->honorarium_wkt * $pengabdian->honorarium_stn;
-                $data->jml_kehadiran = $hadir * $pengabdian->kehadiran_stn;
-                $data->total_earnings = ($pengabdian->tunjangan_jabatan ?? 0) + ($pengabdian->tunjangan_pengabdian ?? 0) + ($pengabdian->tunjangan_lainnya ?? 0) + $data->jml_honorarium + $data->jml_kehadiran;
-                $data->total_deductions = ($pengabdian->potongan_dansos ?? 0) + ($pengabdian->potongan_fpmk ?? 0) + ($pengabdian->potongan_lainnya ?? 0);
-                $data->total_gaji = $data->total_earnings - $data->total_deductions;
-            } else {
-                return \Illuminate\Support\Facades\Redirect::back()->with(['error' => 'Data Payroll tidak ditemukan untuk NIK ini.']);
-            }
+            return \Illuminate\Support\Facades\Redirect::back()->with(['error' => 'Data Payroll tidak ditemukan untuk NIK ini.']);
         }
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('presensi.slipgaji_pdf', compact('type', 'data', 'bulan', 'tahun', 'namabulan', 'nik'))

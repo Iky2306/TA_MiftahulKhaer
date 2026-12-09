@@ -19,9 +19,4 @@ class MasterKelas extends Model
     {
         return $this->hasMany(MasterMapelKelas::class, 'kode_kelas', 'kode_kelas');
     }
-
-    public function waliKelas()
-    {
-        return $this->belongsTo(Karyawan::class, 'wali_kelas_nik', 'nik');
-    }
 }
